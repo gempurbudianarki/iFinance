@@ -1,53 +1,63 @@
 <%- include('layouts/header') %>
 
-<div class="mb-8">
-    <h2 class="text-3xl font-extrabold text-white tracking-tight">🏢 Kendali Manajemen Cabang Toko</h2>
-    <p class="text-gray-400 text-sm">Daftarkan outlet fisik baru, perbarui data domisili cabang, atau hapus jaringan toko ritel iFinance Pro Anda.</p>
+<!-- Page Title -->
+<div class="mb-8 relative z-10">
+    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Manajemen Jaringan Cabang</h2>
+    <p class="text-slate-500 text-xs mt-1">Daftarkan ruko outlet baru, ubah rincian alamat geolokasi, atau hapus penempatan toko ritel.</p>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Forms & Table Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
     
-    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl h-fit">
-        <h3 class="text-md font-bold mb-4 text-blue-400">🏢 Daftarkan Cabang Outlet Baru</h3>
+    <!-- Registration Form -->
+    <div class="clay-card p-6 h-fit">
+        <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+            Resmikan Cabang Baru
+        </h3>
+        
         <form action="/branches/add" method="POST" class="space-y-4 text-xs">
             <div>
-                <label class="block text-gray-400 mb-1">Nama Cabang / Toko</label>
-                <input type="text" name="name" placeholder="Contoh: iFinance Store - Cabang Banda Aceh" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Cabang / Toko</label>
+                <input type="text" name="name" placeholder="Contoh: iFinance - Cabang Surabaya" required class="w-full p-3.5 clay-input text-xs">
             </div>
             <div>
-                <label class="block text-gray-400 mb-1">Alamat Geografis / Domisili Ruko</label>
-                <input type="text" name="location" placeholder="Contoh: Jl. T. Nyak Arief No. 24, Jeulingke" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Alamat Domisili Ruko</label>
+                <input type="text" name="location" placeholder="Contoh: Jl. Basuki Rahmat No. 12" required class="w-full p-3.5 clay-input text-xs">
             </div>
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold p-3 rounded-xl transition shadow-lg">Resmikan Cabang Toko</button>
+            <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Daftarkan Cabang</button>
         </form>
     </div>
 
-    <div class="lg:col-span-2 bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
-        <h3 class="text-md font-bold mb-4 text-emerald-400">Daftar Seluruh Jaringan Outlet Aktif</h3>
+    <!-- Active Branches Table -->
+    <div class="lg:col-span-2 clay-card p-6">
+        <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Jaringan Ritel Aktif</h3>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
                 <thead>
-                    <tr class="border-b border-gray-700 text-gray-400">
+                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
                         <th class="pb-3 pl-2">ID</th>
-                        <th class="pb-3">Nama Jaringan Outlet Cabang</th>
+                        <th class="pb-3">Nama Jaringan Cabang</th>
                         <th class="pb-3">Lokasi Alamat Ruko</th>
-                        <th class="pb-3 text-center">Aksi Operasi</th>
+                        <th class="pb-3 text-center">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-700 text-gray-300">
+                <tbody class="divide-y divide-slate-100 text-slate-700">
                     <% if (branches.length === 0) { %>
                         <tr>
-                            <td colspan="4" class="py-4 text-center text-gray-500 italic">Belum ada jaringan cabang toko yang didaftarkan ke sistem ini.</td>
+                            <td colspan="4" class="py-6 text-center text-slate-500 italic">Belum ada jaringan cabang toko yang didaftarkan ke sistem ini.</td>
                         </tr>
                     <% } else { %>
                         <% branches.forEach(br => { %>
-                            <tr class="hover:bg-gray-750/30 transition">
-                                <td class="py-3 pl-2 font-bold text-gray-500">#<%= br.id %></td>
-                                <td class="py-3 font-bold text-white"><%= br.name %></td>
-                                <td class="py-3 text-gray-400"><%= br.location %></td>
-                                <td class="py-3 text-center space-x-2">
-                                    <button onclick="openBranchModal('<%= br.id %>', '<%= br.name %>', '<%= br.location %>')" class="bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Ubah</button>
-                                    <a href="/branches/delete/<%= br.id %>" onclick="return confirm('Peringatan Krusial! Menghapus cabang akan berdampak pada relasi data stok produk dan karyawan di cabang ini. Apakah Anda yakin ingin menghapus cabang?')" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Hapus</a>
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="py-3.5 pl-2 font-bold text-slate-400 font-outfit">#<%= br.id %></td>
+                                <td class="py-3.5 font-bold text-slate-800 font-outfit"><%= br.name %></td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= br.location %></td>
+                                <td class="py-3.5 text-center">
+                                    <div class="inline-flex gap-1.5">
+                                        <button onclick="openBranchModal('<%= br.id %>', '<%= br.name %>', '<%= br.location %>')" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
+                                        <a href="/branches/delete/<%= br.id %>" onclick="return confirm('Peringatan Krusial! Menghapus cabang akan berdampak pada relasi data stok produk dan karyawan di cabang ini. Apakah Anda yakin ingin menghapus cabang?')" class="bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white px-2.5 py-1 rounded-lg border border-red-500/20 transition text-[10px] font-bold cursor-pointer">Hapus</a>
+                                    </div>
                                 </td>
                             </tr>
                         <% }) %>
@@ -58,22 +68,23 @@
     </div>
 </div>
 
-<div id="branchModal" class="fixed inset-0 bg-black/70 hidden flex items-center justify-center z-50 p-4">
-    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-        <h3 class="text-md font-bold text-blue-400">📝 Perbarui Informasi Cabang Ritel</h3>
+<!-- Modal Update Branch -->
+<div id="branchModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+    <div class="clay-card max-w-md w-full p-6 space-y-4 relative overflow-hidden">
+        <h3 class="text-sm font-bold text-blue-600 font-outfit">📝 Perbarui Informasi Cabang Ritel</h3>
         <form action="/branches/edit" method="POST" class="space-y-4 text-xs">
             <input type="hidden" name="id" id="editBranchId">
             <div>
-                <label class="block text-gray-400 mb-1">Nama Cabang / Toko</label>
-                <input type="text" name="name" id="editBranchName" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Cabang / Toko</label>
+                <input type="text" name="name" id="editBranchName" required class="w-full p-3 clay-input">
             </div>
             <div>
-                <label class="block text-gray-400 mb-1">Alamat Geografis / Domisili Ruko</label>
-                <input type="text" name="location" id="editBranchLocation" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Alamat Domisili Ruko</label>
+                <input type="text" name="location" id="editBranchLocation" required class="w-full p-3 clay-input">
             </div>
             <div class="flex justify-end space-x-2 pt-2">
-                <button type="button" onclick="closeBranchModal()" class="bg-gray-700 text-white font-bold px-4 py-2 rounded-xl">Batal</button>
-                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl">Simpan Perubahan</button>
+                <button type="button" onclick="closeBranchModal()" class="bg-slate-100 border border-slate-200 text-slate-600 font-bold px-4 py-2.5 rounded-xl cursor-pointer">Batal</button>
+                <button type="submit" class="clay-btn clay-blue px-4 py-2.5 rounded-xl">Simpan Perubahan</button>
             </div>
         </form>
     </div>

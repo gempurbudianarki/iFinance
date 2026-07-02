@@ -6,14 +6,24 @@ exports.getDashboard = async (req, res) => {
         const userRole = req.session.userRole;
         const userBranchId = req.session.branchId;
         
+        if (userRole === 'employee') {
+            return res.redirect('/finance/cashier');
+        }
+
         let branchId = req.query.branch_id || null;
         if (userRole === 'manager') {
             branchId = userBranchId;
         }
 
+        const showWelcome = req.session.showWelcome || false;
+        if (showWelcome) {
+            req.session.showWelcome = false;
+        }
+
         const summary = await Finance.getSummary(branchId);
         const branches = await Branch.getAll() || [];
         const products = await Finance.getProductsByBranch(branchId) || [];
+        const employees = await Finance.getEmployeesByBranch(branchId) || [];
         const chartData = await Finance.getMonthlyChartData() || [];
 
         // PASTIKAN BARIS INI MENGGUNAKAN res.render BUKAN res.send
@@ -21,8 +31,10 @@ exports.getDashboard = async (req, res) => {
             summary, 
             branches, 
             products,
+            employees,
             selectedBranch: branchId, 
             chartData,
+            showWelcome,
             user: {
                 name: req.session.userName,
                 role: userRole,

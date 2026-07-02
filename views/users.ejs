@@ -1,0 +1,199 @@
+<%- include('layouts/header') %>
+
+<!-- Page Title -->
+<div class="mb-8 relative z-10">
+    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Manajemen Akses & Karyawan</h2>
+    <p class="text-slate-505 text-xs mt-1">Daftarkan akun manager/karyawan untuk cabang, kelola hak akses, atau perbarui kata sandi keamanan.</p>
+</div>
+
+<!-- Forms & Table Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
+    
+    <!-- Register Account Form -->
+    <div class="clay-card p-6 h-fit">
+        <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+            </svg>
+            Buat Akun Baru
+        </h3>
+        
+        <form action="/auth/users/add" method="POST" class="space-y-4 text-xs">
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Lengkap</label>
+                <input type="text" name="name" placeholder="Nama Lengkap Karyawan" required class="w-full p-3.5 clay-input text-xs">
+            </div>
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Email Log Masuk</label>
+                <input type="email" name="email" placeholder="name@iphonepro.com" required class="w-full p-3.5 clay-input text-xs">
+            </div>
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Password Keamanan</label>
+                <input type="password" name="password" placeholder="Minimal 6 Karakter" required class="w-full p-3.5 clay-input text-xs">
+            </div>
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Peran / Hak Akses</label>
+                <select name="role" id="roleSelect" required onchange="toggleBranchSelect(this.value, 'branchSelect')" class="w-full p-3 clay-input cursor-pointer">
+                    <option value="employee">Karyawan / Kasir (Terbatas POS)</option>
+                    <option value="manager">Manager Toko (Terbatas Cabang)</option>
+                    <option value="owner">Owner Utama (Akses Penuh)</option>
+                </select>
+            </div>
+            <div id="branchSelectGroup">
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Penempatan Cabang</label>
+                <select name="branch_id" id="branchSelect" class="w-full p-3 clay-input cursor-pointer">
+                    <% branches.forEach(branch => { %>
+                        <option value="<%= branch.id %>"><%= branch.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Daftarkan Akun</button>
+        </form>
+    </div>
+
+    <!-- Accounts Table -->
+    <div class="lg:col-span-2 clay-card p-6">
+        <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Daftar Akun Pengguna</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
+                        <th class="pb-3 pl-2">Nama</th>
+                        <th class="pb-3">Email</th>
+                        <th class="pb-3">Hak Akses</th>
+                        <th class="pb-3">Penempatan</th>
+                        <th class="pb-3 text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <% if (users.length === 0) { %>
+                        <tr>
+                            <td colspan="5" class="py-6 text-center text-slate-500 italic">Belum ada akun pengguna yang terdaftar.</td>
+                        </tr>
+                    <% } else { %>
+                        <% users.forEach(u => { %>
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= u.name %></td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= u.email %></td>
+                                <td class="py-3.5">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold tracking-wider <%= u.role === 'owner' ? 'bg-indigo-500/10 text-indigo-600 border border-indigo-500/20' : (u.role === 'manager' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20' : 'bg-rose-500/10 text-rose-600 border border-rose-500/20') %> uppercase font-outfit">
+                                        <%= u.role %>
+                                    </span>
+                                </td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= u.branch_name || 'Global (Owner)' %></td>
+                                <td class="py-3.5 text-center">
+                                    <div class="inline-flex gap-1.5 font-outfit">
+                                        <button onclick="openEditModal('<%= u.id %>', '<%= u.name %>', '<%= u.email %>', '<%= u.role %>', '<%= u.branch_id %>')" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
+                                        <button onclick="openPassModal('<%= u.id %>', '<%= u.name %>')" class="bg-amber-500/10 text-amber-600 hover:bg-amber-500 hover:text-white px-2.5 py-1 rounded-lg border border-amber-500/20 transition text-[10px] font-bold cursor-pointer">Sandi</button>
+                                        <a href="/auth/users/delete/<%= u.id %>" onclick="return confirm('Apakah Anda yakin ingin menghapus akun pengguna ini? Tindakan ini tidak dapat dibatalkan.')" class="bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white px-2.5 py-1 rounded-lg border border-red-500/20 transition text-[10px] font-bold cursor-pointer">Hapus</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edit User -->
+<div id="editUserModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+    <div class="clay-card max-w-md w-full p-6 space-y-4 relative overflow-hidden">
+        <h3 class="text-sm font-bold text-blue-600 font-outfit">📝 Perbarui Akun Pengguna</h3>
+        <form action="/auth/users/edit" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="id" id="editUserId">
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Nama Lengkap</label>
+                <input type="text" name="name" id="editUserName" required class="w-full p-3 clay-input">
+            </div>
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Email Log Masuk</label>
+                <input type="email" name="email" id="editUserEmail" required class="w-full p-3 clay-input">
+            </div>
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Peran / Hak Akses</label>
+                <select name="role" id="editUserRole" required onchange="toggleBranchSelect(this.value, 'editUserBranch')" class="w-full p-3 clay-input cursor-pointer">
+                    <option value="employee">Karyawan / Kasir</option>
+                    <option value="manager">Manager Toko</option>
+                    <option value="owner">Owner Utama</option>
+                </select>
+            </div>
+            <div id="editUserBranchGroup">
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Penempatan Cabang</label>
+                <select name="branch_id" id="editUserBranch" class="w-full p-3 clay-input cursor-pointer">
+                    <% branches.forEach(branch => { %>
+                        <option value="<%= branch.id %>"><%= branch.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeEditModal()" class="bg-slate-100 border border-slate-200 text-slate-600 font-bold px-4 py-2.5 rounded-xl cursor-pointer">Batal</button>
+                <button type="submit" class="clay-btn clay-blue px-4 py-2.5 rounded-xl">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Reset Password -->
+<div id="passUserModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+    <div class="clay-card max-w-md w-full p-6 space-y-4 relative overflow-hidden">
+        <h3 class="text-sm font-bold text-amber-600 font-outfit">🔑 Atur Ulang Kata Sandi Keamanan</h3>
+        <p class="text-[10px] text-slate-500 font-medium">Ganti kata sandi keamanan untuk karyawan atas nama: <span class="text-slate-800 font-bold" id="passUserDisplayName"></span></p>
+        <form action="/auth/users/change-password" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="id" id="passUserId">
+            <div>
+                <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Password Baru</label>
+                <input type="password" name="new_password" required placeholder="Minimal 6 Karakter" class="w-full p-3 clay-input">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closePassModal()" class="bg-slate-100 border border-slate-200 text-slate-600 font-bold px-4 py-2.5 rounded-xl cursor-pointer">Batal</button>
+                <button type="submit" class="clay-btn clay-amber px-4 py-2.5 rounded-xl">Simpan Sandi Baru</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function toggleBranchSelect(role, elementId) {
+        const select = document.getElementById(elementId);
+        const group = document.getElementById(elementId + 'Group');
+        if (role === 'owner') {
+            select.value = '';
+            group.style.display = 'none';
+        } else {
+            group.style.display = 'block';
+        }
+    }
+
+    // Edit modal helper
+    function openEditModal(id, name, email, role, branchId) {
+        document.getElementById('editUserId').value = id;
+        document.getElementById('editUserName').value = name;
+        document.getElementById('editUserEmail').value = email;
+        document.getElementById('editUserRole').value = role;
+        
+        const branchSelect = document.getElementById('editUserBranch');
+        if (branchId && branchId !== 'null') {
+            branchSelect.value = branchId;
+        }
+        
+        toggleBranchSelect(role, 'editUserBranch');
+        document.getElementById('editUserModal').classList.remove('hidden');
+    }
+    function closeEditModal() {
+        document.getElementById('editUserModal').classList.add('hidden');
+    }
+
+    // Password modal helper
+    function openPassModal(id, name) {
+        document.getElementById('passUserId').value = id;
+        document.getElementById('passUserDisplayName').innerText = name;
+        document.getElementById('passUserModal').classList.remove('hidden');
+    }
+    function closePassModal() {
+        document.getElementById('passUserModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('layouts/footer') %>

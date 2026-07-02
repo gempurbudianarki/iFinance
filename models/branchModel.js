@@ -5,8 +5,8 @@ const Branch = {
         const [rows] = await db.query('SELECT * FROM branches');
         return rows;
     },
-    create: async (name, address) => {
-        const [result] = await db.query('INSERT INTO branches (name, address) VALUES (?, ?)', [name, address]);
+    create: async (name, location) => {
+        const [result] = await db.query('INSERT INTO branches (name, location, address) VALUES (?, ?, ?)', [name, location, location]);
         return result.insertId;
     },
 

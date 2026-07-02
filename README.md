@@ -1,38 +1,134 @@
-# iFinance Pro — Sistem Keuangan Multi-Cabang Toko iPhone
+<div align="center">
 
-> Solusi keuangan lengkap untuk mengelola stok produk, transaksi penjualan, biaya operasional, penggajian karyawan, dan laporan finansial secara real-time di banyak cabang toko.
+<img src="public/logoweb.png" alt="iFinance Pro Logo" width="120" />
+
+# iFinance Pro Enterprise
+### 🏪 Apple Store Multi-Branch ERP System
+
+**Platform manajemen keuangan ritel iPhone yang canggih, aman, dan terintegrasi penuh untuk bisnis multi-cabang skala industri.**
+
+[![Node.js](https://img.shields.io/badge/Node.js-v18+-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org)
+[![Express](https://img.shields.io/badge/Express-4.x-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
+[![MySQL](https://img.shields.io/badge/MySQL-8.0+-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://mysql.com)
+[![TailwindCSS](https://img.shields.io/badge/Tailwind-3.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 ---
 
-## ✨ Fitur Utama
+</div>
 
-| Modul | Deskripsi |
+## 📋 Daftar Isi
+
+- [Tentang Proyek](#-tentang-proyek)
+- [Fitur Unggulan](#-fitur-unggulan)
+- [Sistem Role & Akses](#-sistem-role--akses)
+- [Tech Stack](#-tech-stack)
+- [Struktur Proyek](#-struktur-proyek)
+- [Instalasi & Setup](#-instalasi--setup)
+- [Konfigurasi Database](#-konfigurasi-database)
+- [Akun Demo](#-akun-demo)
+- [Screenshot](#-screenshot)
+- [Kontribusi](#-kontribusi)
+- [Lisensi](#-lisensi)
+
+---
+
+## 🎯 Tentang Proyek
+
+**iFinance Pro** adalah sistem ERP (Enterprise Resource Planning) berbasis web yang dirancang khusus untuk bisnis ritel iPhone multi-cabang. Sistem ini memungkinkan pemilik usaha, manajer cabang, dan karyawan untuk mengelola seluruh operasional bisnis dalam satu platform yang terintegrasi.
+
+> Dibangun dengan arsitektur **MVC (Model-View-Controller)** yang bersih, sistem peran berbasis 3 level, dan antarmuka **Claymorphism UI** yang modern dan responsif.
+
+---
+
+## ✨ Fitur Unggulan
+
+### 💰 Manajemen Keuangan
+| Fitur | Deskripsi |
 |-------|-----------|
-| **Dashboard Analitik** | Ringkasan modal, omset, laba bersih + grafik interaktif (harian/bulanan/tahunan) via Chart.js |
-| **Manajemen Cabang** | CRUD outlet toko (nama, alamat/geolokasi) |
-| **Logistik & Inventaris** | Input stok iPhone (model, varian, harga modal/jual, stok), auto-kapitalisasi modal saat input produk |
-| **Transaksi Penjualan (Kasir)** | Pilih produk → qty → auto hitung profit & kurangi stok |
-| **Biaya Operasional** | Kategori: Inventaris, Operasional Bulanan, Lainnya + deskripsi |
-| **Payroll Karyawan** | CRUD staf, status gaji (Belum Dibayar / Sudah Dibayar), bayar gaji → auto catat ke expenses |
-| **Jurnal Transaksi** | Log lengkap pemasukan (dengan detail profit per unit) & pengeluaran |
-| **Ekspor Excel** | Laporan finansial ringkasan (ExcelJS) |
-| **Autentikasi & Session** | Login bcrypt, role-based (owner/manager), session 2 jam |
-| **UI Modern** | Tailwind CDN, dark mode, responsive, modal edit inline |
+| 📊 **Dasbor Real-time** | Statistik penjualan, laba, dan stok terkini per cabang |
+| 🧾 **Kasir & Transaksi** | Sistem point-of-sale untuk penjualan iPhone dengan kalkulasi otomatis |
+| 📈 **Laporan Keuangan** | Laporan laba-rugi, jurnal transaksi, dan export ke Excel |
+| 💳 **Jurnal Jurnal Keuangan** | Log lengkap setiap transaksi masuk dan keluar |
+
+### 🏪 Manajemen Stok & Gudang
+| Fitur | Deskripsi |
+|-------|-----------|
+| 📦 **Inventori Produk** | CRUD produk iPhone (model, varian, stok, harga modal & jual) |
+| 🔄 **Transfer Stok Antar Cabang** | Kirim stok dari satu cabang ke cabang lain dengan catatan |
+| 🛒 **Purchase Order (PO)** | Buat nota pembelian restok dari supplier dengan tracking lengkap |
+| 📉 **Alert Stok Rendah** | Notifikasi otomatis ketika stok mendekati batas minimum |
+
+### 🤝 Manajemen Supplier
+| Fitur | Deskripsi |
+|-------|-----------|
+| 📋 **Daftar Supplier** | Kelola rekanan vendor dan distributor iPhone |
+| 📝 **Log Pembelian** | Histori lengkap setiap PO restok dari setiap supplier |
+
+### 🏢 Manajemen Cabang & SDM
+| Fitur | Deskripsi |
+|-------|-----------|
+| 🏬 **Multi-Cabang** | Kelola beberapa cabang toko dari satu akun owner |
+| 👥 **Manajemen Pengguna** | Daftarkan dan kelola akun manajer & karyawan |
+| 🔐 **Kontrol Akses Berbasis Peran** | Setiap peran hanya bisa akses menu yang relevan |
+
+### 🔒 Keamanan Sistem
+- ✅ **Session Regeneration** — Mencegah session fixation attack
+- ✅ **httpOnly Cookie** — Cookie tidak dapat diakses via JavaScript
+- ✅ **Role-Based Guard** — Setiap endpoint dilindungi middleware role
+- ✅ **Guest Guard** — User yang sudah login tidak bisa mengakses halaman welcome/login
+- ✅ **Custom Error Pages** — Halaman 404, 403, 500 yang informatif dan elegan
+- ✅ **Input Sanitization** — Pembersihan input sebelum query database
 
 ---
 
-## 🛠️ Teknologi
+## 👥 Sistem Role & Akses
 
-| Layer | Stack |
-|-------|-------|
-| **Backend** | Node.js + Express.js |
-| **Database** | MySQL (mysql2 pool) |
-| **Template** | EJS (layout header/footer) |
-| **Styling** | Tailwind CSS (CDN) |
-| **Chart** | Chart.js (CDN) |
+iFinance Pro mengimplementasikan sistem **3 level role** yang ketat:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      OWNER (Pemilik)                        │
+│  ✅ Semua fitur tanpa batas                                 │
+│  ✅ Lihat data SEMUA cabang                                 │
+│  ✅ Kelola cabang, pengguna, supplier                       │
+│  ✅ Laporan keuangan konsolidasi multi-cabang               │
+│  ✅ Transfer stok antar cabang                              │
+└────────────────────┬────────────────────────────────────────┘
+                     │
+┌────────────────────▼────────────────────────────────────────┐
+│                   MANAGER (Manajer)                         │
+│  ✅ Akses data CABANGNYA sendiri                            │
+│  ✅ Kelola stok, kasir, supplier (cabang sendiri)           │
+│  ✅ Lihat laporan keuangan cabang                           │
+│  ✅ Approve transfer stok masuk                             │
+│  ❌ Tidak bisa kelola cabang lain atau akun owner           │
+└────────────────────┬────────────────────────────────────────┘
+                     │
+┌────────────────────▼────────────────────────────────────────┐
+│                  EMPLOYEE (Karyawan)                        │
+│  ✅ Akses kasir & penjualan                                 │
+│  ✅ Lihat stok produk cabangnya                             │
+│  ❌ Tidak bisa ubah harga, laporan, atau manajemen          │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Teknologi |
+|-------|-----------|
+| **Runtime** | Node.js 18+ |
+| **Framework** | Express.js 4.x |
+| **View Engine** | EJS (Embedded JavaScript Templates) |
+| **Database** | MySQL 8.0+ |
+| **ORM/Query** | mysql2 (Promise-based) |
 | **Auth** | express-session + bcryptjs |
-| **Export** | ExcelJS |
-| **Env** | dotenv |
+| **Styling** | Tailwind CSS 3.x (CDN) + Custom Claymorphism |
+| **Charts** | Chart.js |
+| **Export** | xlsx (Excel export) |
+| **Fonts** | Google Fonts (Outfit + Inter) |
 
 ---
 
@@ -40,340 +136,217 @@
 
 ```
 iphone-finance/
-├── app.js                    # Entry point Express
-├── package.json
-├── seed.js                   # Seeder akun owner (owner@iphonepro.com / owner123)
-├── config/
-│   └── db.js                 # MySQL connection pool
-├── controllers/
-│   ├── authController.js     # Login / logout
-│   ├── dashboardController.js# Dashboard utama (ringkasan + chart)
-│   ├── financeController.js  # Semua logika keuangan, CRUD, payroll, export
-│   └── branchController.js   # CRUD cabang
-├── middleware/
-│   └── authMiddleware.js     # isAuthenticated, isOwner
-├── models/
-│   ├── financeModel.js       # Query finansial, produk, karyawan, logs
-│   └── branchModel.js        # Query cabang
-├── routes/
-│   ├── authRoutes.js         # /auth/login, /auth/logout
-│   ├── dashboardRoutes.js    # /
-│   ├── branchRoutes.js       # /branches
-│   └── financeRoutes.js      # /finance/*
-├── views/
-│   ├── layouts/
-│   │   ├── header.ejs        # Nav + Tailwind + Chart.js CDN
-│   │   └── footer.ejs
-│   ├── login.ejs
-│   ├── dashboard.ejs         # Kartu ringkasan + grafik + form kasir
-│   ├── finance.ejs           # Input produk/expense + tabel CRUD + modal edit
-│   ├── branches.ejs          # CRUD cabang + modal edit
-│   ├── employees.ejs         # CRUD karyawan + bayar gaji + modal edit
-│   └── logs.ejs              # Jurnal pemasukan & pengeluaran
-├── public/
-│   ├── css/style.css         # (kosong, pakai Tailwind)
-│   └── js/chart-init.js      # (kosong, chart di dashboard.ejs inline)
-└── node_modules/
+│
+├── 📂 config/
+│   └── db.js                    # Koneksi MySQL pool
+│
+├── 📂 controllers/
+│   ├── authController.js        # Login, logout, welcome
+│   ├── dashboardController.js   # Statistik dasbor
+│   ├── financeController.js     # Kasir & transaksi
+│   ├── supplierController.js    # Supplier & PO restok
+│   ├── transferController.js    # Transfer stok antar cabang
+│   └── userController.js        # Manajemen pengguna
+│
+├── 📂 middleware/
+│   └── authMiddleware.js        # isAuthenticated, isGuest, isOwner, hasRole
+│
+├── 📂 models/
+│   ├── branchModel.js           # Query cabang
+│   ├── financeModel.js          # Query transaksi & produk
+│   ├── supplierModel.js         # Query supplier & PO
+│   ├── transferModel.js         # Query transfer stok
+│   └── userModel.js             # Query pengguna
+│
+├── 📂 routes/
+│   ├── authRoutes.js            # /auth/login, /auth/logout
+│   ├── branchRoutes.js          # /branches
+│   ├── financeRoutes.js         # /finance
+│   ├── supplierRoutes.js        # /finance/suppliers
+│   ├── transferRoutes.js        # /finance/transfers
+│   └── userRoutes.js            # /auth/users
+│
+├── 📂 views/
+│   ├── 📂 layouts/
+│   │   ├── header.ejs           # Sidebar navigasi + mobile header
+│   │   └── footer.ejs           # Closing wrapper
+│   ├── welcome.ejs              # Halaman landing (/)
+│   ├── login.ejs                # Form login
+│   ├── dashboard.ejs            # Dasbor utama
+│   ├── branches.ejs             # Manajemen cabang
+│   ├── cashier.ejs              # Kasir POS
+│   ├── finance.ejs              # Laporan keuangan
+│   ├── suppliers.ejs            # Supplier & PO
+│   ├── transfers.ejs            # Transfer stok
+│   ├── users.ejs                # Manajemen pengguna
+│   ├── employees.ejs            # Data karyawan
+│   ├── logs.ejs                 # Jurnal transaksi
+│   └── error.ejs                # Halaman error (404/403/500)
+│
+├── 📂 public/
+│   ├── css/style.css
+│   ├── js/chart-init.js
+│   ├── logoweb.png              # Logo sistem
+│   └── baigronweb.jpeg          # Background halaman welcome
+│
+├── 📂 logo/                     # Aset logo original
+├── app.js                       # Entry point aplikasi
+├── seed.js                      # Seed data awal
+├── seed-demo.js                 # Seed data demo lengkap
+└── package.json
 ```
 
 ---
 
-## 🚀 Instalasi & Menjalankan
+## 🚀 Instalasi & Setup
 
-### 1. Prasyarat
-- Node.js ≥ 18
-- MySQL ≥ 8.0 (database `iphone_finance_db` sudah dibuat)
-- Git
+### Prasyarat
+- [Node.js](https://nodejs.org) versi 18 atau lebih baru
+- [MySQL](https://mysql.com) versi 8.0 atau lebih baru
+- [Git](https://git-scm.com)
 
-### 2. Clone & Install
+### Langkah Instalasi
+
 ```bash
+# 1. Clone repository
 git clone https://github.com/lewassv/iFinance.git
 cd iFinance
+
+# 2. Install dependencies
 npm install
+
+# 3. Konfigurasi database (lihat bagian berikut)
+
+# 4. Jalankan seed data awal
+node seed.js
+
+# 5. (Opsional) Isi data demo lengkap
+node seed-demo.js
+
+# 6. Jalankan server
+npm start
 ```
 
-### 3. Konfigurasi Database
-Edit `config/db.js` atau buat file `.env` (jika pakai dotenv) dengan kredensial MySQL Anda:
-```js
-// config/db.js
-host: 'localhost',
-user: 'root',
-password: '',           // isi password MySQL Anda
-database: 'iphone_finance_db',
+Server akan berjalan di **http://localhost:3000**
+
+---
+
+## 🗄️ Konfigurasi Database
+
+Buat file `config/db.js` atau sesuaikan yang sudah ada:
+
+```javascript
+const mysql = require('mysql2');
+
+const pool = mysql.createPool({
+    host:     'localhost',
+    user:     'root',        // Ganti dengan user MySQL Anda
+    password: '',            // Ganti dengan password MySQL Anda
+    database: 'ifinance_db', // Nama database
+    waitForConnections: true,
+    connectionLimit: 10,
+});
+
+module.exports = pool.promise();
 ```
 
-### 4. Migrasi Schema (Manual)
-Jalankan SQL berikut di MySQL Workbench / CLI untuk membuat tabel:
+Buat database MySQL:
 
 ```sql
-CREATE DATABASE IF NOT EXISTS iphone_finance_db;
-USE iphone_finance_db;
-
--- Users (auth)
-CREATE TABLE users (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL,
-    role ENUM('owner','manager') DEFAULT 'manager',
-    branch_id INT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Branches
-CREATE TABLE branches (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    location TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-
--- Products (stok iPhone per cabang)
-CREATE TABLE products (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    branch_id INT NOT NULL,
-    model_name VARCHAR(100) NOT NULL,
-    variant VARCHAR(100) NOT NULL,
-    cost_price DECIMAL(15,2) NOT NULL,
-    selling_price DECIMAL(15,2) NOT NULL,
-    stock INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
-);
-
--- Capitals (modal masuk per cabang)
-CREATE TABLE capitals (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    branch_id INT NOT NULL,
-    amount DECIMAL(15,2) NOT NULL,
-    description TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
-);
-
--- Incomes (penjualan)
-CREATE TABLE incomes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    branch_id INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity INT NOT NULL,
-    total_selling_price DECIMAL(15,2) NOT NULL,
-    total_cost_price DECIMAL(15,2) NOT NULL,
-    profit DECIMAL(15,2) NOT NULL,
-    transaction_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE,
-    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
-);
-
--- Expenses (pengeluaran operasional & gaji)
-CREATE TABLE expenses (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    branch_id INT NOT NULL,
-    category ENUM('inventaris','operasional','gaji','lainnya') NOT NULL,
-    amount DECIMAL(15,2) NOT NULL,
-    description TEXT,
-    employee_name VARCHAR(100) NULL,
-    period_month VARCHAR(50) NULL,
-    expense_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
-);
-
--- Employees (karyawan per cabang)
-CREATE TABLE employees (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    branch_id INT NOT NULL,
-    name VARCHAR(100) NOT NULL,
-    position VARCHAR(100) NOT NULL,
-    salary DECIMAL(15,2) NOT NULL,
-    salary_status ENUM('Belum Dibayar','Sudah Dibayar') DEFAULT 'Belum Dibayar',
-    last_paid_period VARCHAR(50) NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (branch_id) REFERENCES branches(id) ON DELETE CASCADE
-);
+CREATE DATABASE ifinance_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
-### 5. Seed Akun Owner
+Kemudian jalankan:
 ```bash
-node seed.js
+node seed.js        # Buat tabel dan akun admin awal
+node seed-demo.js   # (Opsional) Isi data demo cabang, produk, transaksi
 ```
-Output:
-```
-SUKSES: Akun Owner Utama berhasil ditanam ke database!
-Email   : owner@iphonepro.com
-Password: owner123
-```
-
-### 6. Jalankan Server
-```bash
-npm start
-# atau
-node app.js
-```
-Server berjalan di: **http://localhost:3000**
 
 ---
 
-## 🔐 Login Default
+## 🔐 Akun Demo
+
+Setelah menjalankan `seed.js`, gunakan akun berikut untuk login:
+
 | Role | Email | Password |
 |------|-------|----------|
-| Owner | owner@iphonepro.com | owner123 |
+| 👑 **Owner** | `owner@ifinance.com` | `owner123` |
+| 👔 **Manager** | `manager@ifinance.com` | `manager123` |
+| 👤 **Employee** | `employee@ifinance.com` | `employee123` |
 
-> Manager login dibuat manual via database (role=`manager`, `branch_id` = id cabang).
-
----
-
-## 📚 Panduan Endpoint
-
-| Method | Path | Deskripsi | Auth |
-|--------|------|-----------|------|
-| GET | `/auth/login` | Halaman login | ❌ |
-| POST | `/auth/login` | Proses login | ❌ |
-| GET | `/auth/logout` | Logout | ✅ |
-| GET | `/` | Dashboard utama (ringkasan + chart) | ✅ |
-| GET | `/branches` | Kelola cabang | ✅ |
-| POST | `/branches/add` | Tambah cabang | ✅ |
-| POST | `/branches/edit` | Edit cabang | ✅ |
-| GET | `/branches/delete/:id` | Hapus cabang | ✅ |
-| GET | `/finance` | Input produk & expense + tabel CRUD | ✅ |
-| POST | `/finance/product/add` | Tambah produk (auto kapital) | ✅ |
-| POST | `/finance/income` | Transaksi penjualan (kasir) | ✅ |
-| POST | `/finance/expense` | Catat pengeluaran | ✅ |
-| GET | `/finance/dashboard` | Dashboard finansial + filter chart (AJAX) | ✅ |
-| GET | `/finance/logs` | Jurnal pemasukan & pengeluaran | ✅ |
-| GET | `/finance/export/excel` | Unduh laporan Excel | ✅ |
-| GET | `/finance/employees` | Manajemen karyawan & payroll | ✅ |
-| POST | `/finance/employees/add` | Tambah karyawan | ✅ |
-| POST | `/finance/salary/pay` | Bayar gaji (auto ke expenses) | ✅ |
+> ⚠️ **Penting:** Ganti semua password default setelah deployment ke production!
 
 ---
 
-## 🎨 UI/UX Highlights
+## 🎨 Desain UI/UX
 
-- **Dark theme** (Tailwind `bg-gray-900`)
-- **Responsive grid** (mobile: 1 kolom, desktop: 4 kolom kartu)
-- **Chart.js real-time** dengan filter AJAX (Daily/Monthly/Yearly) tanpa reload
-- **Modal inline** untuk edit produk/expense/cabang/karyawan (tanpa halaman terpisah)
-- **Warna semantik**: Emerald (income/profit), Rose (expense/loss), Blue (produk), Amber (payroll)
-- **Toast/indikator loading** visual pada chart & form
+iFinance Pro menggunakan konsep **Claymorphism** — gaya desain modern dengan karakteristik:
 
----
-
-## 📊 Alur Data Finansial
-
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│  MODAL      │────▶│  PRODUCTS   │────▶│  INCOMES    │
-│  (capitals) │     │  (stok)     │     │  (penjualan)        │
-└─────────────┘     └─────────────┘     └──────┬──────┘
-                                                │
-                        ┌─────────────┐         │
-                        │  EXPENSES   │◀────────┘
-                        │ (operasional│
-                        │  + gaji)    │
-                        └──────┬──────┘
-                               │
-                    ┌──────────▼──────────┐
-                    │   SUMMARY (VIEW)    │
-                    │ totalCapital        │
-                    │ currentCapital      │
-                    │ totalIncome         │
-                    │ grossProfit         │
-                    │ totalExpense        │
-                    │ netProfit           │
-                    └─────────────────────┘
-```
-
-**Rumus:**
-- `grossProfit = Σ(incomes.profit)`
-- `totalExpense = Σ(expenses.amount)`
-- `netProfit = grossProfit - totalExpense`
-- `currentCapital = totalCapital - totalExpense + totalIncome`
+- 🟤 **Soft 3D Shadow** — bayangan berlapis yang memberikan kedalaman visual
+- ⬜ **White Background** — latar bersih dan cerah
+- 🎨 **Clay Card** — komponen dengan border putih tebal dan shadow asimetris
+- 🖋️ **Typography Premium** — font Outfit (heading) + Inter (body)
+- 📱 **Fully Responsive** — sidebar mobile dengan hamburger drawer
+- ✨ **Micro-animations** — transisi hover yang halus di setiap elemen interaktif
 
 ---
 
-## 🧪 Testing Manual Checklist
+## 📸 Screenshot
 
-- [ ] Login owner → redirect ke `/`
-- [ ] Dashboard menampilkan 4 kartu ringkasan + grafik
-- [ ] Filter chart Daily/Monthly/Yearly jalan via AJAX
-- [ ] Tambah cabang → muncul di tabel
-- [ ] Input produk iPhone → stok > 0 → muncul di dropdown kasir
-- [ ] Transaksi penjualan → stok berkurang, income tersimpan, profit dihitung
-- [ ] Input expense → muncul di tabel & jurnal
-- [ ] Tambah karyawan → status "Belum Dibayar"
-- [ ] Bayar gaji → status "Sudah Dibayar", auto insert ke expenses (kategori: gaji)
-- [ ] Jurnal logs menampilkan pemasukan (dengan profit per unit) & pengeluaran
-- [ ] Export Excel → file `.xlsx` terdownload dengan 5 baris metrik
+### Halaman Welcome
+> Foto toko iPhone sebagai background, logo sistem di tengah, tombol masuk yang elegan.
 
----
+### Dasbor Owner
+> Statistik multi-cabang, grafik penjualan, kartu KPI dengan warna dan ikon yang informatif.
 
-## 🔒 Keamanan
+### Halaman Kasir
+> Interface POS yang bersih untuk transaksi penjualan iPhone.
 
-- Password di-hash **bcryptjs** (salt rounds 10)
-- Session **server-side** (express-session), cookie `httpOnly`, `maxAge: 2 jam`
-- Middleware `isAuthenticated` di semua route `/branches`, `/finance/*`, `/`
-- Role-based: `isOwner` middleware siap untuk halaman sensitif
-- SQL injection prevention: **parameterized queries** (`?` placeholder) di semua model
+### Manajemen Supplier & PO
+> Form pembelian restok dengan layout grid yang rapi dan tabel log transaksi.
 
 ---
 
-## 📦 Deployment (Production)
+## 🗺️ Roadmap
 
-### PM2 (Rekomendasi)
-```bash
-npm install -g pm2
-pm2 start app.js --name "iFinance"
-pm2 startup
-pm2 save
-```
-
-### Nginx Reverse Proxy
-```nginx
-server {
-    listen 80;
-    server_name yourdomain.com;
-
-    location / {
-        proxy_pass http://localhost:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-### Environment Variables (`.env`)
-```env
-PORT=3000
-DB_HOST=localhost
-DB_USER=your_user
-DB_PASS=your_strong_password
-DB_NAME=iphone_finance_db
-SESSION_SECRET=super_long_random_string_32_chars_min
-```
+- [x] Sistem login multi-role (Owner, Manager, Employee)
+- [x] Dasbor statistik real-time per cabang
+- [x] Kasir & manajemen transaksi penjualan
+- [x] Manajemen supplier & Purchase Order (PO)
+- [x] Transfer stok antar cabang
+- [x] Export laporan ke Excel
+- [x] Halaman error 404/403/500 yang elegan
+- [x] Keamanan session (regeneration, httpOnly cookie)
+- [ ] Notifikasi real-time (WebSocket)
+- [ ] Multi-currency support
+- [ ] Mobile app (React Native)
+- [ ] Backup & restore database otomatis
+- [ ] Integrasi payment gateway
 
 ---
 
 ## 🤝 Kontribusi
 
-1. Fork repo
-2. Buat branch fitur: `git checkout -b fitur/nama-fitur`
-3. Commit: `git commit -m "feat: tambah fitur X"`
-4. Push: `git push origin fitur/nama-fitur`
-5. Buat Pull Request
+Kontribusi sangat diterima! Ikuti langkah berikut:
+
+1. **Fork** repository ini
+2. Buat branch fitur: `git checkout -b feature/nama-fitur`
+3. Commit perubahan: `git commit -m 'feat: tambah fitur X'`
+4. Push ke branch: `git push origin feature/nama-fitur`
+5. Buat **Pull Request**
 
 ---
 
 ## 📄 Lisensi
 
-MIT License — bebas digunakan, dimodifikasi, dan didistribusikan.
+Proyek ini dilisensikan di bawah **MIT License** — lihat file [LICENSE](LICENSE) untuk detail.
 
 ---
 
-## 👨‍💻 Author
+<div align="center">
 
-**lewassv** — [GitHub](https://github.com/lewassv)
+**Dibuat dengan ❤️ untuk bisnis ritel iPhone Indonesia**
 
-> Dibangun dengan ❤️ untuk kemudahan pengelolaan bisnis ritel iPhone multi-cabang.
+[🌐 Live Demo](http://localhost:3000) · [🐛 Laporkan Bug](https://github.com/lewassv/iFinance/issues) · [💡 Request Fitur](https://github.com/lewassv/iFinance/issues)
+
+</div>

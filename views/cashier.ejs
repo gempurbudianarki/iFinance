@@ -1,0 +1,111 @@
+<%- include('layouts/header') %>
+
+<!-- Employee Welcome Header -->
+<div class="mb-8 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+        <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Kasir POS & Pengecekan Stok</h2>
+        <p class="text-slate-505 text-xs mt-1">Gunakan panel ini untuk memproses penjualan pelanggan dan memeriksa stok iPhone yang tersedia.</p>
+    </div>
+    <div class="clay-card bg-emerald-100 border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-2xl flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span class="font-black text-xs font-outfit">Sistem Kasir Aktif</span>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
+    
+    <!-- Input Sale Form -->
+    <div class="clay-card p-6 h-fit">
+        <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            Input Nota Penjualan
+        </h3>
+        
+        <form action="/finance/income" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="branch_id" value="<%= user.branchId %>">
+            
+            <div>
+                <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Unit iPhone</label>
+                <select name="product_id" required class="w-full p-3 clay-input cursor-pointer text-xs">
+                    <% if (products.length === 0) { %>
+                        <option value="" disabled>Stok gudang kosong</option>
+                    <% } else { %>
+                        <% products.forEach(prod => { %>
+                            <option value="<%= prod.id %>">
+                                <%= prod.model_name %> - <%= prod.variant %> (Sisa: <%= prod.stock %> unit)
+                            </option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-slate-505 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Sales / Penjual</label>
+                <select name="employee_id" required class="w-full p-3 clay-input cursor-pointer text-xs">
+                    <% if (employees.length === 0) { %>
+                        <option value="" disabled>Belum ada karyawan terdaftar</option>
+                    <% } else { %>
+                        <% employees.forEach(emp => { %>
+                            <!-- Auto-select employee if name matches logged in user -->
+                            <option value="<%= emp.id %>" <%= emp.name.toLowerCase() === user.name.toLowerCase() ? 'selected' : '' %>>
+                                <%= emp.name %> (<%= emp.position %>)
+                            </option>
+                        <% }) %>
+                    <% } %>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-slate-505 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Jumlah Terjual (Qty)</label>
+                <input type="number" name="quantity" min="1" value="1" required class="w-full p-3.5 clay-input font-bold text-xs">
+            </div>
+
+            <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Kirim Transaksi</button>
+        </form>
+    </div>
+
+    <!-- Inventory Stock Table -->
+    <div class="lg:col-span-2 clay-card p-6">
+        <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Persediaan Stok Barang Ritel</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
+                        <th class="pb-3 pl-2">Model iPhone</th>
+                        <th class="pb-3">Varian & Warna</th>
+                        <th class="pb-3 text-right">Harga Jual Satuan</th>
+                        <th class="pb-3 text-center">Sisa Stok</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <% if (products.length === 0) { %>
+                        <tr>
+                            <td colspan="4" class="py-6 text-center text-slate-500 italic">Belum ada data persediaan iPhone terdaftar di cabang Anda.</td>
+                        </tr>
+                    <% } else { %>
+                        <% products.forEach(prod => { %>
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="py-3.5 pl-2 font-bold text-slate-800 font-outfit"><%= prod.model_name %></td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= prod.variant %></td>
+                                <td class="py-3.5 text-right font-black text-emerald-600">Rp <%= prod.selling_price.toLocaleString('id-ID') %></td>
+                                <td class="py-3.5 text-center font-outfit">
+                                    <% if (prod.stock === 0) { %>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-rose-500/10 text-rose-600 border border-rose-500/20">HABIS</span>
+                                    <% } else if (prod.stock <= 2) { %>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20"><%= prod.stock %> Unit</span>
+                                    <% } else { %>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-blue-500/10 text-blue-600 border border-blue-500/20"><%= prod.stock %> Unit</span>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<%- include('layouts/footer') %>

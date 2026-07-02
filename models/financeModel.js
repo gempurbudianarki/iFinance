@@ -69,7 +69,7 @@ const Finance = {
         return result.insertId;
     },
 
-    addIncome: async (branchId, productId, quantity) => {
+    addIncome: async (branchId, productId, quantity, employeeId = null) => {
         const [product] = await db.query('SELECT cost_price, selling_price, stock FROM products WHERE id = ?', [productId]);
         if (product.length === 0) throw new Error('Produk iPhone tidak ditemukan');
         if (product[0].stock < quantity) throw new Error('Stok iPhone tidak mencukupi untuk transaksi ini');
@@ -81,8 +81,8 @@ const Finance = {
         const profit = totalSell - totalCost;
 
         await db.query(
-            'INSERT INTO incomes (branch_id, product_id, quantity, total_selling_price, total_cost_price, profit) VALUES (?, ?, ?, ?, ?, ?)',
-            [branchId, productId, quantity, totalSell, totalCost, profit]
+            'INSERT INTO incomes (branch_id, product_id, quantity, total_selling_price, total_cost_price, profit, employee_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [branchId, productId, quantity, totalSell, totalCost, profit, employeeId || null]
         );
         await db.query('UPDATE products SET stock = stock - ? WHERE id = ?', [quantity, productId]);
     },
@@ -97,25 +97,42 @@ const Finance = {
     // ==================== LOGIKA BARU UNTUK KARYAWAN & TRANSAKSI RINCI ====================
 
     getEmployeesByBranch: async (branchId = null) => {
+        let query = `
+            SELECT e.*, b.name as branch_name, 
+            (COALESCE(SUM(i.quantity), 0) * 100000) as commission_earnings,
+            e.salary + (COALESCE(SUM(i.quantity), 0) * 100000) as total_salary
+            FROM employees e 
+            JOIN branches b ON e.branch_id = b.id
+            LEFT JOIN incomes i ON e.id = i.employee_id
+        `;
         if (branchId) {
-            const [rows] = await db.query('SELECT * FROM employees WHERE branch_id = ?', [branchId]);
-            return rows;
+            query += ' WHERE e.branch_id = ' + db.escape(branchId);
         }
-        const [rows] = await db.query('SELECT e.*, b.name as branch_name FROM employees e JOIN branches b ON e.branch_id = b.id');
+        query += ' GROUP BY e.id';
+        const [rows] = await db.query(query);
         return rows;
     },
 
     payEmployeeSalary: async (employeeId, periodMonth) => {
-        const [emp] = await db.query('SELECT * FROM employees WHERE id = ?', [employeeId]);
+        const query = `
+            SELECT e.*, (COALESCE(SUM(i.quantity), 0) * 100000) as commission
+            FROM employees e
+            LEFT JOIN incomes i ON e.id = i.employee_id
+            WHERE e.id = ?
+            GROUP BY e.id
+        `;
+        const [emp] = await db.query(query, [employeeId]);
         if (emp.length === 0) throw new Error('Data karyawan ritel tidak ditemukan.');
         
         const employee = emp[0];
-        const description = `Pembayaran gaji staf otomatis atas nama ${employee.name} (${employee.position}) untuk periode bulan ${periodMonth}`;
+        const commission = parseFloat(employee.commission || 0);
+        const totalAmount = parseFloat(employee.salary) + commission;
+        const description = `Pembayaran gaji staf atas nama ${employee.name} (${employee.position}) untuk periode bulan ${periodMonth} (Gaji Pokok: Rp ${employee.salary.toLocaleString('id-ID')} + Komisi: Rp ${commission.toLocaleString('id-ID')})`;
         
         // Masukkan pencatatan pengeluaran operasional toko secara otomatis
         await db.query(
             'INSERT INTO expenses (branch_id, category, amount, description, employee_name, period_month) VALUES (?, \'gaji\', ?, ?, ?, ?)',
-            [employee.branch_id, employee.salary, description, employee.name, periodMonth]
+            [employee.branch_id, totalAmount, description, employee.name, periodMonth]
         );
         
         // Perbarui status master data karyawan ritel tersebut

@@ -8,7 +8,15 @@ const db = require('../config/db');
 // =========================================================================
 exports.getDashboardPage = async (req, res) => {
     try {
-        const branchId = req.session.branchId || null;
+        const userRole = req.session.userRole;
+        const userBranchId = req.session.branchId;
+        
+        let branchId = req.query.branch_id || null;
+        if (userRole === 'manager') {
+            branchId = userBranchId;
+        } else if (branchId === 'all' || branchId === '') {
+            branchId = null;
+        }
         const timeFilter = req.query.filter || 'daily'; // Default filter ke skala harian
 
         // Mengambil metrik ringkasan kartu finansial berjalan
@@ -18,6 +26,8 @@ exports.getDashboardPage = async (req, res) => {
 
         // Mengambil data produk untuk kebutuhan dropdown input kasir
         const products = await Finance.getProductsByBranch(branchId) || [];
+        const employees = await Finance.getEmployeesByBranch(branchId) || [];
+        const branches = await Branch.getAll() || [];
 
         // Menyusun kueri SQL bersyarat berdasarkan jenis filter yang dipilih
         let incomeSql = '';
@@ -99,6 +109,9 @@ exports.getDashboardPage = async (req, res) => {
             summary, 
             chartData, 
             products,
+            employees,
+            branches,
+            selectedBranch: branchId,
             currentFilter: timeFilter,
             user: { 
                 name: req.session.userName || 'Owner Utama', 
@@ -145,8 +158,8 @@ exports.createProduct = async (req, res) => {
 
 exports.addIncome = async (req, res) => {
     try {
-        const { branch_id, product_id, quantity } = req.body;
-        await Finance.addIncome(branch_id, product_id, quantity);
+        const { branch_id, product_id, quantity, employee_id } = req.body;
+        await Finance.addIncome(branch_id, product_id, quantity, employee_id);
         
         // Alihkan ke rute utama dashboard setelah berhasil input transaksi
         res.redirect('/'); 
@@ -265,7 +278,7 @@ exports.processSalary = async (req, res) => {
 };
 
 // =========================================================================
-// 6. RENDER LOGS JURNAL & EKSPOR DOKUMEN SPREADSHEET EXCEL
+// 6. RENDER LOGS JURNAL, CASHIER VIEW, & EKSPOR EXCEL KOMPREHENSIF
 // =========================================================================
 exports.getLogsPage = async (req, res) => {
     try {
@@ -282,31 +295,165 @@ exports.getLogsPage = async (req, res) => {
     }
 };
 
+exports.getCashierPage = async (req, res) => {
+    try {
+        const branchId = req.session.branchId || null;
+        const products = await Finance.getProductsByBranch(branchId) || [];
+        const employees = await Finance.getEmployeesByBranch(branchId) || [];
+        
+        res.render('cashier', {
+            products,
+            employees,
+            user: {
+                name: req.session.userName,
+                role: req.session.userRole,
+                branchId: branchId
+            }
+        });
+    } catch (error) {
+        res.status(500).send("Gagal memuat panel kasir karyawan: " + error.message);
+    }
+};
+
 exports.exportExcel = async (req, res) => {
     try {
         const branchId = req.session.branchId || null;
         const summary = await Finance.getSummary(branchId);
+        const incomeLogs = await Finance.getIncomeLogs(branchId) || [];
+        const expenseLogs = await Finance.getExpenseLogs(branchId) || [];
+        const products = await Finance.getProductsByBranch(branchId) || [];
 
         const workbook = new ExcelJS.Workbook();
-        const sheet1 = workbook.addWorksheet('Ringkasan Finansial');
         
+        // Helper to format header rows
+        const applyHeaderStyle = (sheet) => {
+            const row = sheet.getRow(1);
+            row.font = { name: 'Segoe UI', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+            row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } }; // Charcoal Navy
+            row.alignment = { vertical: 'middle', horizontal: 'center' };
+            sheet.properties.defaultRowHeight = 22;
+        };
+
+        // ==================== SHEET 1: RINGKASAN ====================
+        const sheet1 = workbook.addWorksheet('Ringkasan Finansial');
         sheet1.columns = [
             { header: 'Metrik Keuangan', key: 'metric', width: 35 }, 
             { header: 'Nilai Saldo (Rp)', key: 'value', width: 25 }
         ];
+        applyHeaderStyle(sheet1);
         
-        sheet1.addRow({ metric: 'Total Modal Pokok', value: summary.totalCapital });
-        sheet1.addRow({ metric: 'Modal Berjalan (Sisa Kas)', value: summary.currentCapital });
-        sheet1.addRow({ metric: 'Total Omset Pemasukan', value: summary.totalIncome });
-        sheet1.addRow({ metric: 'Total Biaya & Operasional', value: summary.totalExpense });
-        sheet1.addRow({ metric: 'Laba Bersih Akhir', value: summary.netProfit });
+        sheet1.addRows([
+            { metric: 'Total Modal Pokok', value: summary.totalCapital },
+            { metric: 'Modal Berjalan (Sisa Kas)', value: summary.currentCapital },
+            { metric: 'Total Omset Pemasukan', value: summary.totalIncome },
+            { metric: 'Total Biaya & Operasional', value: summary.totalExpense },
+            { metric: 'Laba Bersih Akhir', value: summary.netProfit }
+        ]);
+        
+        sheet1.getColumn(2).numFmt = '"Rp"#,##0';
+        sheet1.getColumn(2).alignment = { horizontal: 'right' };
+        sheet1.getColumn(1).alignment = { horizontal: 'left' };
+
+        // ==================== SHEET 2: JURNAL PEMASUKAN ====================
+        const sheet2 = workbook.addWorksheet('Jurnal Pemasukan');
+        sheet2.columns = [
+            { header: 'Tanggal & Waktu', key: 'date', width: 22 },
+            { header: 'Cabang Ritel', key: 'branch', width: 25 },
+            { header: 'Model iPhone', key: 'model', width: 22 },
+            { header: 'Varian Warna', key: 'variant', width: 18 },
+            { header: 'Qty', key: 'qty', width: 10 },
+            { header: 'Harga Modal Satuan', key: 'cost_price', width: 22 },
+            { header: 'Harga Jual Satuan', key: 'selling_price', width: 22 },
+            { header: 'Laba Bersih', key: 'profit', width: 22 }
+        ];
+        applyHeaderStyle(sheet2);
+        
+        incomeLogs.forEach(log => {
+            const qty = log.quantity || 1;
+            const singleCost = log.total_cost_price / qty;
+            const singleSell = log.total_selling_price / qty;
+            
+            sheet2.addRow({
+                date: new Date(log.transaction_date).toLocaleString('id-ID'),
+                branch: log.branch_name,
+                model: log.model_name,
+                variant: log.variant,
+                qty: qty,
+                cost_price: singleCost,
+                selling_price: singleSell,
+                profit: log.profit
+            });
+        });
+        
+        sheet2.getColumn(5).alignment = { horizontal: 'center' };
+        ['cost_price', 'selling_price', 'profit'].forEach(colKey => {
+            const col = sheet2.getColumn(colKey);
+            col.numFmt = '"Rp"#,##0';
+            col.alignment = { horizontal: 'right' };
+        });
+
+        // ==================== SHEET 3: JURNAL PENGELUARAN ====================
+        const sheet3 = workbook.addWorksheet('Jurnal Pengeluaran');
+        sheet3.columns = [
+            { header: 'Tanggal & Waktu', key: 'date', width: 22 },
+            { header: 'Cabang Ritel', key: 'branch', width: 25 },
+            { header: 'Kategori Biaya', key: 'category', width: 18 },
+            { header: 'Nominal Beban', key: 'amount', width: 22 },
+            { header: 'Keterangan Kebutuhan', key: 'description', width: 45 }
+        ];
+        applyHeaderStyle(sheet3);
+        
+        expenseLogs.forEach(log => {
+            sheet3.addRow({
+                date: new Date(log.expense_date).toLocaleString('id-ID'),
+                branch: log.branch_name,
+                category: log.category.toUpperCase(),
+                amount: log.amount,
+                description: log.description
+            });
+        });
+        
+        sheet3.getColumn(4).numFmt = '"Rp"#,##0';
+        sheet3.getColumn(4).alignment = { horizontal: 'right' };
+
+        // ==================== SHEET 4: STOK INVENTARIS ====================
+        const sheet4 = workbook.addWorksheet('Stok Inventaris');
+        sheet4.columns = [
+            { header: 'Cabang Ritel', key: 'branch', width: 25 },
+            { header: 'Model iPhone', key: 'model', width: 22 },
+            { header: 'Varian Warna', key: 'variant', width: 18 },
+            { header: 'Sisa Stok', key: 'stock', width: 12 },
+            { header: 'Harga Beli (Modal)', key: 'cost_price', width: 22 },
+            { header: 'Harga Jual Toko', key: 'selling_price', width: 22 },
+            { header: 'Total Nilai Aset', key: 'total_value', width: 22 }
+        ];
+        applyHeaderStyle(sheet4);
+        
+        products.forEach(p => {
+            sheet4.addRow({
+                branch: p.branch_name,
+                model: p.model_name,
+                variant: p.variant,
+                stock: p.stock,
+                cost_price: p.cost_price,
+                selling_price: p.selling_price,
+                total_value: p.cost_price * p.stock
+            });
+        });
+        
+        sheet4.getColumn(4).alignment = { horizontal: 'center' };
+        ['cost_price', 'selling_price', 'total_value'].forEach(colKey => {
+            const col = sheet4.getColumn(colKey);
+            col.numFmt = '"Rp"#,##0';
+            col.alignment = { horizontal: 'right' };
+        });
 
         res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        res.setHeader('Content-Disposition', 'attachment; filename=Laporan_Keuangan_RAB_iFinance.xlsx');
+        res.setHeader('Content-Disposition', 'attachment; filename=Laporan_Komprehensif_iFinance_Pro.xlsx');
         
         await workbook.xlsx.write(res);
         res.end();
     } catch (error) { 
-        res.status(500).send("Gagal melakukan penulisan berkas spreadsheet kustom: " + error.message); 
+        res.status(500).send("Gagal mengekspor laporan excel terformat: " + error.message); 
     }
 };

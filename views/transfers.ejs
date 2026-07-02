@@ -1,0 +1,115 @@
+<%- include('layouts/header') %>
+
+<!-- Page Title -->
+<div class="mb-8 relative z-10">
+    <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Transfer Stok Antar Cabang</h2>
+    <p class="text-slate-500 text-xs mt-1">Pindahkan unit barang dagangan iPhone dari satu cabang ritel ke cabang ritel lainnya untuk penyeimbangan stok.</p>
+</div>
+
+<!-- Forms & Table Section -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
+    
+    <!-- Initiate Stock Transfer Form -->
+    <div class="clay-card p-6 h-fit">
+        <h3 class="text-xs font-bold mb-5 text-purple-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+            Kirim Transfer Barang
+        </h3>
+        
+        <% if (products.length === 0 || branches.length < 2) { %>
+            <div class="bg-amber-500/10 border border-amber-500/20 text-amber-600 p-6 rounded-2xl text-center text-xs">
+                <p class="font-bold mb-1">Transfer Stok Belum Dapat Diproses</p>
+                <p class="text-[10px] text-slate-500 font-medium">Dibutuhkan minimal 2 Cabang terdaftar dan 1 Produk iPhone di gudang untuk melakukan transfer stok.</p>
+            </div>
+        <% } else { %>
+            <form action="/finance/transfers/add" method="POST" class="space-y-4 text-xs">
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Pilih Unit iPhone Cabang Asal</label>
+                    <select name="product_id" required class="w-full p-3 clay-input cursor-pointer">
+                        <% products.forEach(prod => { %>
+                            <option value="<%= prod.id %>">
+                                <%= prod.model_name %> - <%= prod.variant %> (Stok: <%= prod.stock %> | Cabang: <%= prod.branch_name || 'Aktif' %>)
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <!-- From Branch -->
+                <% if (user.role === 'owner') { %>
+                    <div>
+                        <label class="block text-slate-500 font-bold mb-1 pl-1 uppercase tracking-wider text-[10px]">Dari Cabang Asal</label>
+                        <select name="from_branch_id" required class="w-full p-3 clay-input cursor-pointer">
+                            <% branches.forEach(branch => { %>
+                                <option value="<%= branch.id %>"><%= branch.name %></option>
+                            <% }) %>
+                        </select>
+                    </div>
+                <% } else { %>
+                    <input type="hidden" name="from_branch_id" value="<%= user.branchId %>">
+                <% } %>
+
+                <!-- To Branch -->
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1 pl-1 uppercase tracking-wider text-[10px]">Kirim Ke Cabang Tujuan</label>
+                    <select name="to_branch_id" required class="w-full p-3 clay-input cursor-pointer">
+                        <% branches.forEach(branch => { %>
+                            <option value="<%= branch.id %>"><%= branch.name %></option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1 pl-1 uppercase tracking-wider text-[10px]">Jumlah Unit Ditransfer (Qty)</label>
+                    <input type="number" name="quantity" min="1" placeholder="1" required class="w-full p-3.5 clay-input text-xs">
+                </div>
+
+                <button type="submit" class="w-full py-3.5 clay-btn clay-purple text-xs uppercase tracking-wider mt-4">Kirim Transfer Stok</button>
+            </form>
+        <% } %>
+    </div>
+
+    <!-- Transfers Logs Table -->
+    <div class="lg:col-span-2 clay-card p-6">
+        <h3 class="text-xs font-bold mb-4 text-purple-600 uppercase tracking-wider font-outfit">Log Transaksi Transfer Stok</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b-2 border-slate-100 text-slate-400 font-outfit">
+                        <th class="pb-3 pl-2">Waktu Transfer</th>
+                        <th class="pb-3">Keterangan iPhone</th>
+                        <th class="pb-3">Dari Cabang</th>
+                        <th class="pb-3">Ke Cabang</th>
+                        <th class="pb-3 text-center">Volume</th>
+                        <th class="pb-3 text-center">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <% if (transfers.length === 0) { %>
+                        <tr>
+                            <td colspan="6" class="py-6 text-center text-slate-500 italic">Belum ada riwayat transfer stok terdaftar.</td>
+                        </tr>
+                    <% } else { %>
+                        <% transfers.forEach(t => { %>
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="py-3.5 pl-2 text-slate-400 font-medium"><%= new Date(t.transfer_date).toLocaleString('id-ID') %></td>
+                                <td class="py-3.5 font-bold text-slate-800 font-outfit"><%= t.model_name %> <span class="text-slate-400 font-normal text-[10px] ml-1">(<%= t.variant %>)</span></td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= t.from_branch_name %></td>
+                                <td class="py-3.5 text-slate-500 font-medium"><%= t.to_branch_name %></td>
+                                <td class="py-3.5 text-center font-black text-sky-600"><%= t.quantity %> Unit</td>
+                                <td class="py-3.5 text-center">
+                                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase tracking-wider font-outfit">
+                                        <%= t.status %>
+                                    </span>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<%- include('layouts/footer') %>

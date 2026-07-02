@@ -1,6 +1,32 @@
-</main>
-    <footer class="text-center py-6 text-gray-500 text-sm border-t border-gray-800 mt-12">
-        &copy; 2026 iFinance Pro Sistem Keuangan Multi-Cabang Eksklusif.
+    </main>
+
+    <!-- Claymorphic Footer -->
+    <footer class="relative z-10 w-full text-center py-6 mt-12 border-t-2 border-slate-100/50">
+        <p class="text-xs text-slate-400 font-medium tracking-wide">&copy; 2026 <span class="font-bold text-slate-500 font-outfit">iFinance Pro Enterprise</span> &middot; Multi-Branch Retail Management.</p>
+        <span class="text-[9px] text-slate-400/70 block mt-1 tracking-widest uppercase font-bold font-outfit">Version 2.0.0 Claymorphism Edition</span>
     </footer>
+    
+    </div> <!-- Close right-side vertical flex wrapper -->
+
+    <!-- Toggle sidebar script on mobile devices -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const hamburgerBtn = document.getElementById('hamburgerBtn');
+            const sidebarDrawer = document.getElementById('sidebarDrawer');
+            const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+            if (hamburgerBtn && sidebarDrawer && drawerBackdrop) {
+                hamburgerBtn.addEventListener('click', () => {
+                    sidebarDrawer.classList.remove('-translate-x-full');
+                    drawerBackdrop.classList.remove('hidden');
+                });
+                
+                drawerBackdrop.addEventListener('click', () => {
+                    sidebarDrawer.classList.add('-translate-x-full');
+                    drawerBackdrop.classList.add('hidden');
+                });
+            }
+        });
+    </script>
 </body>
 </html>

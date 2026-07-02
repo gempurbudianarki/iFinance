@@ -4,29 +4,132 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - iFinance Pro</title>
+    <!-- Google Fonts Outfit & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-900 text-gray-100 flex items-center justify-center h-screen">
-    <div class="bg-gray-800 p-8 rounded-2xl border border-gray-700 shadow-xl w-full max-w-md">
-        <h2 class="text-2xl font-bold text-center text-blue-500 tracking-wide mb-2">iFinance Pro</h2>
-        <p class="text-gray-400 text-center text-sm mb-6">Sistem Finansial Multi-Cabang Toko iPhone</p>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f0f2f5;
+            color: #1e293b;
+        }
         
+        /* Claymorphism Card */
+        .clay-card {
+            background: #ffffff;
+            border-radius: 32px;
+            border: 3px solid #ffffff;
+            box-shadow: 
+                12px 12px 24px rgba(165, 180, 203, 0.25), 
+                -12px -12px 24px rgba(255, 255, 255, 0.8),
+                inset -6px -6px 12px rgba(165, 180, 203, 0.15),
+                inset 6px 6px 12px rgba(255, 255, 255, 0.9);
+            transition: all 0.2s ease-in-out;
+        }
+        
+        /* Clay inputs */
+        .clay-input {
+            background: #f8fafc;
+            border: 3px solid #f1f5f9;
+            border-radius: 18px;
+            color: #1e293b;
+            box-shadow: 
+                inset 2px 2px 5px rgba(165, 180, 203, 0.2), 
+                inset -2px -2px 5px rgba(255, 255, 255, 0.9);
+            transition: all 0.2s;
+        }
+        .clay-input:focus {
+            outline: none;
+            border-color: #cbd5e1;
+            background: #ffffff;
+        }
+
+        .clay-btn {
+            border-radius: 18px;
+            border: 3px solid #ffffff;
+            font-weight: 800;
+            transition: all 0.2s ease-out;
+            cursor: pointer;
+        }
+        .clay-btn:active {
+            transform: scale(0.97);
+        }
+
+        .clay-blue {
+            background: #e0f2fe;
+            border-color: #f0f9ff;
+            color: #0369a1;
+            box-shadow: 
+                6px 6px 12px rgba(14, 165, 233, 0.15),
+                -6px -6px 12px rgba(255, 255, 255, 0.7),
+                inset -4px -4px 8px rgba(14, 165, 233, 0.2),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.9);
+        }
+        .clay-blue:hover {
+            background: #bae6fd;
+        }
+
+        .clay-rose {
+            background: #ffe4e6;
+            border-color: #fff1f2;
+            color: #be123c;
+            box-shadow: 
+                6px 6px 12px rgba(244, 63, 94, 0.15),
+                -6px -6px 12px rgba(255, 255, 255, 0.7),
+                inset -4px -4px 8px rgba(244, 63, 94, 0.2),
+                inset 4px 4px 8px rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <!-- Centered Claymorphic Login Card -->
+    <div class="w-full max-w-md p-8 clay-card">
+        <!-- Logo and Heading -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-50 border-2 border-white mb-4 p-2"
+                 style="box-shadow: 6px 6px 14px rgba(148,163,184,0.28), -6px -6px 14px rgba(255,255,255,0.95);">
+                <img src="/logoweb.png" alt="iFinance Pro Logo" class="w-full h-full object-contain">
+            </div>
+            <h2 class="text-2xl font-black tracking-wide font-outfit text-slate-800 leading-tight">iFinance<span class="text-sky-500">Pro</span></h2>
+            <p class="text-slate-400 text-xs mt-1.5 font-bold uppercase tracking-widest leading-none">Apple Store ERP Suite</p>
+        </div>
+        
+        <!-- Error Alerts -->
         <% if (error) { %>
-            <div class="bg-red-500/20 border border-red-500 text-red-400 p-3 rounded-lg text-sm mb-4 text-center">
+            <div class="clay-rose text-[10px] font-bold p-3.5 rounded-xl text-center mb-6 border-3">
                 <%= error %>
             </div>
         <% } %>
 
-        <form action="/auth/login" method="POST" class="space-y-4">
+        <!-- Login Form -->
+        <form action="/auth/login" method="POST" class="space-y-5 text-xs">
             <div>
-                <label class="block text-sm text-gray-400 mb-1">Email Karyawan / Owner</label>
-                <input type="email" name="email" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Email Log Masuk</label>
+                <input type="email" name="email" required placeholder="name@iphonepro.com" 
+                       class="w-full p-4 clay-input text-xs">
             </div>
             <div>
-                <label class="block text-sm text-gray-400 mb-1">Password Keamanan</label>
-                <input type="password" name="password" required class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Password Keamanan</label>
+                <input type="password" name="password" required placeholder="••••••••" 
+                       class="w-full p-4 clay-input text-xs">
             </div>
-            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 transition font-semibold p-3 rounded-lg text-white mt-2">Masuk ke Sistem</button>
+            
+            <button type="submit" class="w-full py-4 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">
+                Masuk ke Sistem
+            </button>
         </form>
     </div>
 </body>
