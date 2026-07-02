@@ -1,0 +1,251 @@
+<%- include('layouts/header') %>
+
+<div class="mb-8 flex flex-col lg:flex-row lg:items-center lg:justify-between border-b border-gray-800 pb-6 gap-4">
+    <div>
+        <div class="flex items-center space-x-2 text-xxs font-bold text-blue-500 uppercase tracking-widest mb-1.5">
+            <span class="flex h-2 w-2 relative">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+            </span>
+            <span>Sistem Pemantauan Kas Utama</span>
+        </div>
+        <h2 class="text-3xl font-black text-white tracking-tight">Ringkasan Eksekutif & Analitik Bisnis</h2>
+        <p class="text-gray-400 text-xs mt-1">Laporan komprehensif likuiditas modal, akumulasi omset penjualan, dan kurva laba bersih toko secara riil.</p>
+    </div>
+    <div class="flex items-center">
+        <a href="/finance/export/excel" class="w-full lg:w-auto text-center bg-emerald-600/10 border border-emerald-500/30 hover:bg-emerald-600 text-emerald-400 hover:text-white font-bold text-xs px-5 py-3 rounded-xl transition duration-200 shadow-lg shadow-emerald-950/20 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            Unduh Laporan Finansial Excel
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 text-xs">
+    <div class="bg-gray-800/40 border border-gray-700/60 p-5 rounded-2xl shadow-xl flex flex-col justify-between relative overflow-hidden group">
+        <div class="mb-3">
+            <p class="text-gray-400 font-semibold uppercase tracking-wider mb-1">Total Modal Pokok</p>
+            <h3 class="text-2xl font-black text-white">Rp <%= summary.totalCapital.toLocaleString('id-ID') %></h3>
+        </div>
+        <p class="text-gray-500 text-xxs border-t border-gray-700/50 pt-2">Akumulasi aset pasokan fisik ruko</p>
+    </div>
+
+    <div class="bg-gray-800/40 border border-gray-700/60 p-5 rounded-2xl shadow-xl flex flex-col justify-between relative overflow-hidden group">
+        <div class="mb-3">
+            <p class="text-gray-400 font-semibold uppercase tracking-wider mb-1">Modal Berjalan (Sisa Kas)</p>
+            <h3 class="text-2xl font-black text-blue-400">Rp <%= summary.currentCapital.toLocaleString('id-ID') %></h3>
+        </div>
+        <p class="text-gray-500 text-xxs border-t border-gray-700/50 pt-2">Likuiditas dana kas aktif saat ini</p>
+    </div>
+
+    <div class="bg-gray-800/40 border border-gray-700/60 p-5 rounded-2xl shadow-xl flex flex-col justify-between relative overflow-hidden group">
+        <div class="mb-3">
+            <p class="text-gray-400 font-semibold uppercase tracking-wider mb-1">Omset Penjualan</p>
+            <h3 class="text-2xl font-black text-emerald-400">Rp <%= summary.totalIncome.toLocaleString('id-ID') %></h3>
+        </div>
+        <p class="text-gray-500 text-xxs border-t border-gray-700/50 pt-2">Total revenue kotor hasil unit laku</p>
+    </div>
+
+    <div class="bg-gray-800/40 border border-gray-700/60 p-5 rounded-2xl shadow-xl flex flex-col justify-between relative overflow-hidden group">
+        <div class="mb-3">
+            <p class="text-gray-400 font-semibold uppercase tracking-wider mb-1">Laba Bersih Akhir</p>
+            <h3 class="text-2xl font-black text-amber-400">Rp <%= summary.netProfit.toLocaleString('id-ID') %></h3>
+        </div>
+        <p class="text-gray-500 text-xxs border-t border-gray-700/50 pt-2">Margin profit murni bersih toko</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-8 mb-8 items-start">
+    
+    <div class="bg-gray-800/50 border border-gray-700/60 p-6 rounded-2xl shadow-2xl h-fit">
+        <div class="mb-5">
+            <h3 class="text-sm font-bold text-emerald-400 uppercase tracking-wide flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 11l3-3m0 0l3 3m-3-3v8m0-13a9 9 0 110 18 9 9 0 010-18z" /></svg>
+                Input Penjualan Ritel
+            </h3>
+            <p class="text-gray-400 text-xxs mt-1">Masukkan nota keluar barang setiap kali unit dagangan iPhone berhasil terjual.</p>
+        </div>
+        
+        <form action="/finance/income" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="branch_id" id="dynamicBranchId">
+            
+            <div>
+                <label class="block text-gray-400 font-medium mb-1.5">Pilih Unit Barang Dagangan</label>
+                <select name="product_id" id="productPicker" required onchange="syncBranch()" class="w-full bg-gray-900 border border-gray-700/80 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 cursor-pointer text-xxs">
+                    <% if (typeof products !== 'undefined' && products.length > 0) { %>
+                        <% products.forEach(prod => { %>
+                            <option value="<%= prod.id %>" data-branch="<%= prod.branch_id %>">
+                                <%= prod.model_name %> - <%= prod.variant %> (Stok: <%= prod.stock %>)
+                            </option>
+                        <% }) %>
+                    <% } else { %>
+                        <option value="" disabled>Stok iPhone kosong di gudang</option>
+                    <% } %>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-gray-400 font-medium mb-1.5">Volume Unit Terjual (Qty)</label>
+                <input type="number" name="quantity" min="1" value="1" required class="w-full bg-gray-900 border border-gray-700/80 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/50 font-bold">
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold p-3 rounded-xl transition duration-150 shadow-lg text-xxs uppercase tracking-wider mt-2">
+                Simpan Transaksi Pemasukan
+            </button>
+        </form>
+    </div>
+
+    <div class="bg-gray-800/50 border border-gray-700/60 p-6 rounded-2xl shadow-2xl lg:col-span-3 flex flex-col">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b border-gray-700/40 pb-4 gap-4">
+            <div class="flex items-center space-x-2">
+                <span class="flex h-2 w-2 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <h3 class="text-sm font-bold text-white uppercase tracking-wide">Grafik Pergerakan Kas Real-Time</h3>
+            </div>
+            
+            <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end text-xxs">
+                <div class="flex items-center space-x-3 font-bold tracking-wide">
+                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Omset</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Biaya</span>
+                </div>
+                <div>
+                    <select id="timeFilterSelect" onchange="loadFilteredChart()" class="bg-gray-900 border border-gray-700 text-gray-200 text-xxs font-black rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50 cursor-pointer uppercase tracking-wider">
+                    <option value="daily" <%= (typeof currentFilter !== 'undefined' && currentFilter === 'daily') ? 'selected' : '' %>> Lihat Per Hari</option>
+                    <option value="monthly" <%= (typeof currentFilter !== 'undefined' && currentFilter === 'monthly') ? 'selected' : '' %>> Lihat Per Bulan</option>
+                    <option value="yearly" <%= (typeof currentFilter !== 'undefined' && currentFilter === 'yearly') ? 'selected' : '' %>> Lihat Per Tahun</option>
+                </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative w-full h-72 sm:h-80">
+            <canvas id="tradingFinansialChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    let tradingChart = null;
+
+    // Sinkronisasi ID Cabang Asli sesuai Produk Yang Dipilih
+    function syncBranch() {
+        const select = document.getElementById('productPicker');
+        if (select && select.options.length > 0) {
+            const activeOption = select.options[select.selectedIndex];
+            if (activeOption) {
+                const realBranchId = activeOption.getAttribute('data-branch');
+                document.getElementById('dynamicBranchId').value = realBranchId;
+            }
+        }
+    }
+
+    // Fungsi Utama AJAX Pemanggil Rute untuk Mengubah Struktur Grafik tanpa reload halaman
+    function loadFilteredChart() {
+        const selectedFilter = document.getElementById('timeFilterSelect').value;
+        
+        fetch(`/finance/dashboard?filter=${selectedFilter}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data && data.chartData) {
+                renderChartInstance(data.chartData.labels, data.chartData.income, data.chartData.expense);
+            }
+        })
+        .catch(err => console.error("Gagal memuat data filter grafik:", err));
+    }
+
+    // Fungsi Pengatur Render Komponen Canvas Chart.js
+    function renderChartInstance(labels, incomeData, expenseData) {
+        const ctx = document.getElementById('tradingFinansialChart').getContext('2d');
+        
+        if (tradingChart !== null) {
+            tradingChart.destroy();
+        }
+
+        const incG = ctx.createLinearGradient(0, 0, 0, 300);
+        incG.addColorStop(0, 'rgba(16, 185, 129, 0.25)');
+        incG.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+        
+        const expG = ctx.createLinearGradient(0, 0, 0, 300);
+        expG.addColorStop(0, 'rgba(244, 63, 94, 0.25)');
+        expG.addColorStop(1, 'rgba(244, 63, 94, 0.0)');
+
+        tradingChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { 
+                        label: 'Total Omset Masuk',
+                        data: incomeData, 
+                        borderColor: '#10b981', 
+                        borderWidth: 2.5, 
+                        fill: true, 
+                        backgroundColor: incG, 
+                        tension: 0.35, 
+                        pointRadius: 4,
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#111827',
+                        pointBorderWidth: 1.5
+                    },
+                    { 
+                        label: 'Total Biaya Keluar',
+                        data: expenseData, 
+                        borderColor: '#f43f5e', 
+                        borderWidth: 2.5, 
+                        fill: true, 
+                        backgroundColor: expG, 
+                        tension: 0.35, 
+                        pointRadius: 4,
+                        pointBackgroundColor: '#f43f5e',
+                        pointBorderColor: '#111827',
+                        pointBorderWidth: 1.5
+                    }
+                ]
+            },
+            options: {
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: '#1f2937',
+                        titleColor: '#9ca3af',
+                        bodyColor: '#ffffff',
+                        borderColor: '#374151',
+                        borderWidth: 1,
+                        padding: 10,
+                        usePointStyle: true,
+                        callbacks: {
+                            label: function (context) {
+                                let label = context.dataset.label || '';
+                                if (label) label += ': ';
+                                if (context.parsed.y !== null) {
+                                    label += new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(context.parsed.y);
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: { grid: { color: 'rgba(55, 65, 81, 0.15)', drawBorder: false }, ticks: { color: '#9ca3af', font: { size: 10 } } },
+                    y: { grid: { color: 'rgba(55, 65, 81, 0.15)', drawBorder: false }, ticks: { color: '#9ca3af', font: { size: 10 }, callback: v => v >= 1000000 ? (v/1000000)+' Jt' : v } }
+                }
+            }
+        });
+    }
+
+    // Eksekusi Pemicu Awal
+    document.addEventListener("DOMContentLoaded", function() {
+        syncBranch();
+        const initialData = <%- JSON.stringify(chartData) %>;
+        renderChartInstance(initialData.labels, initialData.income, initialData.expense);
+    });
+</script>
+
+<%- include('layouts/footer') %>

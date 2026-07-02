@@ -1,0 +1,239 @@
+<%- include('layouts/header') %>
+
+<div class="mb-8">
+    <h2 class="text-3xl font-extrabold text-white tracking-tight">📦 Pusat Kendali Logistik & Finansial Toko</h2>
+    <p class="text-gray-400 text-sm">Kelola pasokan stok barang dagangan iPhone dan pantau pengeluaran biaya operasional ritel Anda secara real-time.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl h-fit">
+        <h3 class="text-md font-bold mb-4 text-blue-400 flex items-center">📦 Input Unit iPhone Baru (Stok Dagangan)</h3>
+        <form action="/finance/product/add" method="POST" class="space-y-4 text-xs">
+            <div>
+                <label class="block text-gray-400 mb-1">Alokasi Cabang Toko</label>
+                <select name="branch_id" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                    <% branches.forEach(branch => { %>
+                        <option value="<%= branch.id %>"><%= branch.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Model Unit iPhone</label>
+                <input type="text" name="model_name" placeholder="Contoh: iPhone 15 Pro" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Varian Kapasitas & Warna</label>
+                <input type="text" name="variant" placeholder="Contoh: 256GB Titanium Blue" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-gray-400 mb-1">Harga Modal Pokok (Rp)</label>
+                    <input type="number" name="cost_price" placeholder="16500000" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-gray-400 mb-1">Harga Jual Resmi (Rp)</label>
+                    <input type="number" name="selling_price" placeholder="21000000" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Jumlah Unit Pasokan</label>
+                <input type="number" name="stock" min="1" placeholder="5" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold p-3 rounded-xl transition shadow-lg">Daftarkan ke Stok Gudang</button>
+        </form>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl h-fit">
+        <h3 class="text-md font-bold mb-4 text-rose-400 flex items-center">💸 Input Inventaris & Biaya Operasional Toko</h3>
+        <form action="/finance/expense" method="POST" class="space-y-4 text-xs">
+            <div>
+                <label class="block text-gray-400 mb-1">Lokasi Cabang Penanggung Jawab</label>
+                <select name="branch_id" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                    <% branches.forEach(branch => { %>
+                        <option value="<%= branch.id %>"><%= branch.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Kategori Pengeluaran Kas</label>
+                <select name="category" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                    <option value="inventaris">Aset / Inventaris Fisik (Meja Display, AC, Kursi, iMac Kasir)</option>
+                    <option value="operasional">Operasional Bulanan (Token Listrik, Wifi, Sewa Ruko)</option>
+                    <option value="lainnya">Pengeluaran Lain-lain</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Nominal Biaya Pengeluaran (Rp)</label>
+                <input type="number" name="amount" placeholder="1500000" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Deskripsi & Penjelasan Kebutuhan</label>
+                <textarea name="description" rows="3" placeholder="Penjelasan rinci nota pengeluaran kas..." required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none"></textarea>
+            </div>
+            <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold p-3 rounded-xl transition shadow-lg">Catat Pengeluaran Kas Toko</button>
+        </form>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 gap-8">
+    
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+        <h3 class="text-md font-bold mb-4 text-blue-400">📊 Tabel Kendali Inventaris Produk Gudang</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-700 text-gray-400">
+                        <th class="pb-3 pl-2">Model Unit</th>
+                        <th class="pb-3">Varian & Warna</th>
+                        <th class="pb-3 text-right">Harga Modal</th>
+                        <th class="pb-3 text-right">Harga Jual</th>
+                        <th class="pb-3 text-center">Stok Gudang</th>
+                        <th class="pb-3 text-center">Aksi Operasi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700 text-gray-300">
+                    <% if (products.length === 0) { %>
+                        <tr><td colspan="6" class="py-4 text-center text-gray-500 italic">Belum ada stok produk terdaftar di gudang cabang ini.</td></tr>
+                    <% } else { %>
+                        <% products.forEach(prod => { %>
+                            <tr class="hover:bg-gray-750/30 transition">
+                                <td class="py-3 pl-2 font-bold text-white"><%= prod.model_name %></td>
+                                <td class="py-3 text-gray-400"><%= prod.variant %></td>
+                                <td class="py-3 text-right text-gray-400">Rp <%= prod.cost_price.toLocaleString('id-ID') %></td>
+                                <td class="py-3 text-right text-emerald-400 font-semibold">Rp <%= prod.selling_price.toLocaleString('id-ID') %></td>
+                                <td class="py-3 text-center font-bold <%= prod.stock <= 2 ? 'text-rose-400 bg-rose-500/10 rounded' : 'text-blue-400' %>"><%= prod.stock %> Unit</td>
+                                <td class="py-3 text-center space-x-2">
+                                    <button onclick="openProductModal('<%= prod.id %>', '<%= prod.model_name %>', '<%= prod.variant %>', '<%= prod.cost_price %>', '<%= prod.selling_price %>', '<%= prod.stock %>')" class="bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Ubah</button>
+                                    <a href="/finance/product/delete/<%= prod.id %>" onclick="return confirm('Apakah Anda yakin ingin menghapus produk iPhone ini dari sistem gudang?')" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Hapus</a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+        <h3 class="text-md font-bold mb-4 text-rose-400">📊 Tabel Kendali Log Biaya & Inventaris Toko</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-700 text-gray-400">
+                        <th class="pb-3 pl-2">Kategori</th>
+                        <th class="pb-3">Deskripsi / Penjelasan Kebutuhan</th>
+                        <th class="pb-3 text-right">Nominal Biaya</th>
+                        <th class="pb-3 text-center">Aksi Operasi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700 text-gray-300">
+                    <% if (expenseLogs.length === 0) { %>
+                        <tr><td colspan="4" class="py-4 text-center text-gray-500 italic">Belum ada log pengeluaran operasional terdaftar di cabang ini.</td></tr>
+                    <% } else { %>
+                        <% expenseLogs.forEach(exp => { %>
+                            <tr class="hover:bg-gray-750/30 transition">
+                                <td class="py-3 pl-2 uppercase font-bold text-rose-400"><%= exp.category %></td>
+                                <td class="py-3 text-gray-400 max-w-xs truncate"><%= exp.description %></td>
+                                <td class="py-3 text-right text-rose-400 font-semibold">Rp <%= exp.amount.toLocaleString('id-ID') %></td>
+                                <td class="py-3 text-center space-x-2">
+                                    <button onclick="openExpenseModal('<%= exp.id %>', '<%= exp.category %>', '<%= exp.amount %>', '<%= exp.description %>')" class="bg-amber-600/20 text-amber-400 hover:bg-amber-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Ubah</button>
+                                    <a href="/finance/expense/delete/<%= exp.id %>" onclick="return confirm('Apakah Anda yakin ingin menghapus catatan pengeluaran kas ini?')" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Hapus</a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div id="productModal" class="fixed inset-0 bg-black/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <h3 class="text-md font-bold text-blue-400">📝 Perbarui Informasi Unit iPhone</h3>
+        <form action="/finance/product/edit" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="id" id="editProductId">
+            <div>
+                <label class="block text-gray-400 mb-1">Model Unit iPhone</label>
+                <input type="text" name="model_name" id="editProductModel" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Varian Kapasitas & Warna</label>
+                <input type="text" name="variant" id="editProductVariant" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Harga Modal Pokok (Rp)</label>
+                <input type="number" name="cost_price" id="editProductCost" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Harga Jual Resmi (Rp)</label>
+                <input type="number" name="selling_price" id="editProductSelling" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Jumlah Unit Pasokan</label>
+                <input type="number" name="stock" id="editProductStock" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeProductModal()" class="bg-gray-700 text-white font-bold px-4 py-2 rounded-xl">Batal</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="expenseModal" class="fixed inset-0 bg-black/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <h3 class="text-md font-bold text-amber-400">📝 Perbarui Catatan Pengeluaran Kas</h3>
+        <form action="/finance/expense/edit" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="id" id="editExpenseId">
+            <div>
+                <label class="block text-gray-400 mb-1">Kategori Pengeluaran</label>
+                <select name="category" id="editExpenseCategory" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+                    <option value="inventaris">Aset / Inventaris Fisik</option>
+                    <option value="operasional">Operasional Bulanan</option>
+                    <option value="lainnya">Pengeluaran Lain-lain</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Nominal Biaya Pengeluaran (Rp)</label>
+                <input type="number" name="amount" id="editExpenseAmount" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Deskripsi & Penjelasan Kebutuhan</label>
+                <textarea name="description" id="editExpenseDesc" rows="3" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none"></textarea>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeExpenseModal()" class="bg-gray-700 text-white font-bold px-4 py-2 rounded-xl">Batal</button>
+                <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-xl">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openProductModal(id, model, variant, cost, sell, stock) {
+        document.getElementById('editProductId').value = id;
+        document.getElementById('editProductModel').value = model;
+        document.getElementById('editProductVariant').value = variant;
+        document.getElementById('editProductCost').value = cost;
+        document.getElementById('editProductSelling').value = sell;
+        document.getElementById('editProductStock').value = stock;
+        document.getElementById('productModal').classList.remove('hidden');
+    }
+    function closeProductModal() {
+        document.getElementById('productModal').classLifst.add('hidden');
+    }
+    function openExpenseModal(id, cat, amount, desc) {
+        document.getElementById('editExpenseId').value = id;
+        document.getElementById('editExpenseCategory').value = cat;
+        document.getElementById('editExpenseAmount').value = amount;
+        document.getElementById('editExpenseDesc').value = desc;
+        document.getElementById('expenseModal').classList.remove('hidden');
+    }
+    function closeExpenseModal() {
+        document.getElementById('expenseModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('layouts/footer') %>

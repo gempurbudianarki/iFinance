@@ -1,0 +1,86 @@
+<%- include('layouts/header') %>
+
+<div class="mb-8">
+    <h2 class="text-3xl font-extrabold text-white tracking-tight">📑 Jurnal Transaksi Finansial Real-Time</h2>
+    <p class="text-gray-400 text-sm">Rekaman komprehensif buku kas masuk dan keluar otomatis dari seluruh aktivitas retail outlet.</p>
+</div>
+
+<div class="grid grid-cols-1 gap-8">
+    
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+        <h3 class="text-lg font-bold mb-4 text-emerald-400 flex items-center">📈 Jurnal Log Pemasukan Kas (Profit Penjualan)</h3>
+        <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-gray-900 sticky top-0 text-gray-400">
+                    <tr>
+                        <th class="p-3">Asal Toko</th>
+                        <th class="p-3">Penjelasan Unit Transaksi</th>
+                        <th class="p-3 text-center">Volume</th>
+                        <th class="p-3 text-right">Harga Modal Dasar</th>
+                        <th class="p-3 text-right">Total Uang Masuk</th>
+                        <th class="p-3 text-right">Catatan Laba Bersih</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700 text-gray-300">
+                    <% if (incomeLogs.length === 0) { %>
+                        <tr>
+                            <td colspan="6" class="p-4 text-center text-gray-500 italic">Belum ada data pemasukan kas tercatat.</td>
+                        </tr>
+                    <% } else { %>
+                        <% incomeLogs.forEach(log => { %>
+                            <tr class="hover:bg-gray-750/30 transition bg-emerald-950/10">
+                                <td class="p-3 font-semibold text-gray-400"><%= log.branch_name %></td>
+                                <td class="p-3 font-bold text-white">Penjualan Unit <%= log.model_name %> <span class="text-gray-400 font-normal">(<%= log.variant %>)</span></td>
+                                <td class="p-3 text-center font-bold text-blue-400"><%= log.quantity %> Unit</td>
+                                <td class="p-3 text-right text-gray-400">Rp <%= log.total_cost_price.toLocaleString('id-ID') %></td>
+                                <td class="p-3 text-right text-emerald-400 font-semibold">Rp <%= log.total_selling_price.toLocaleString('id-ID') %></td>
+                                <td class="p-3 text-right text-emerald-400 font-extrabold bg-emerald-500/10 rounded-lg">
+                                    + Rp <%= log.profit.toLocaleString('id-ID') %> (Untung)
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+        <h3 class="text-lg font-bold mb-4 text-rose-400 flex items-center">📉 Jurnal Log Pengeluaran Kas (Biaya Operasional & Gaji)</h3>
+        <div class="overflow-x-auto max-h-96">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-gray-900 sticky top-0 text-gray-400">
+                    <tr>
+                        <th class="p-3">Asal Toko</th>
+                        <th class="p-3">Kategori</th>
+                        <th class="p-3">Catatan / Penjelasan Kebutuhan Biaya</th>
+                        <th class="p-3 text-center">Waktu Log</th>
+                        <th class="p-3 text-right">Catatan Uang Keluar</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700 text-gray-300">
+                    <% if (expenseLogs.length === 0) { %>
+                        <tr>
+                            <td colspan="5" class="p-4 text-center text-gray-500 italic">Belum ada data pengeluaran operasional kas tercatat.</td>
+                        </tr>
+                    <% } else { %>
+                        <% expenseLogs.forEach(log => { %>
+                            <tr class="hover:bg-gray-750/30 transition bg-rose-950/10">
+                                <td class="p-3 font-semibold text-gray-400"><%= log.branch_name %></td>
+                                <td class="p-3 uppercase font-bold text-rose-400"><%= log.category %></td>
+                                <td class="p-3 text-gray-300"><%= log.description %></td>
+                                <td class="p-3 text-center text-gray-500"><%= new Date(log.expense_date).toLocaleString('id-ID') %></td>
+                                <td class="p-3 text-right text-rose-400 font-extrabold bg-rose-500/10 rounded-lg">
+                                    - Rp <%= log.amount.toLocaleString('id-ID') %> (Biaya)
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<%- include('layouts/footer') %>

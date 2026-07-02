@@ -1,0 +1,94 @@
+<%- include('layouts/header') %>
+
+<div class="mb-8">
+    <h2 class="text-3xl font-extrabold text-white tracking-tight">🏢 Kendali Manajemen Cabang Toko</h2>
+    <p class="text-gray-400 text-sm">Daftarkan outlet fisik baru, perbarui data domisili cabang, atau hapus jaringan toko ritel iFinance Pro Anda.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl h-fit">
+        <h3 class="text-md font-bold mb-4 text-blue-400">🏢 Daftarkan Cabang Outlet Baru</h3>
+        <form action="/branches/add" method="POST" class="space-y-4 text-xs">
+            <div>
+                <label class="block text-gray-400 mb-1">Nama Cabang / Toko</label>
+                <input type="text" name="name" placeholder="Contoh: iFinance Store - Cabang Banda Aceh" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Alamat Geografis / Domisili Ruko</label>
+                <input type="text" name="location" placeholder="Contoh: Jl. T. Nyak Arief No. 24, Jeulingke" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold p-3 rounded-xl transition shadow-lg">Resmikan Cabang Toko</button>
+        </form>
+    </div>
+
+    <div class="lg:col-span-2 bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+        <h3 class="text-md font-bold mb-4 text-emerald-400">Daftar Seluruh Jaringan Outlet Aktif</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b border-gray-700 text-gray-400">
+                        <th class="pb-3 pl-2">ID</th>
+                        <th class="pb-3">Nama Jaringan Outlet Cabang</th>
+                        <th class="pb-3">Lokasi Alamat Ruko</th>
+                        <th class="pb-3 text-center">Aksi Operasi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-700 text-gray-300">
+                    <% if (branches.length === 0) { %>
+                        <tr>
+                            <td colspan="4" class="py-4 text-center text-gray-500 italic">Belum ada jaringan cabang toko yang didaftarkan ke sistem ini.</td>
+                        </tr>
+                    <% } else { %>
+                        <% branches.forEach(br => { %>
+                            <tr class="hover:bg-gray-750/30 transition">
+                                <td class="py-3 pl-2 font-bold text-gray-500">#<%= br.id %></td>
+                                <td class="py-3 font-bold text-white"><%= br.name %></td>
+                                <td class="py-3 text-gray-400"><%= br.location %></td>
+                                <td class="py-3 text-center space-x-2">
+                                    <button onclick="openBranchModal('<%= br.id %>', '<%= br.name %>', '<%= br.location %>')" class="bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Ubah</button>
+                                    <a href="/branches/delete/<%= br.id %>" onclick="return confirm('Peringatan Krusial! Menghapus cabang akan berdampak pada relasi data stok produk dan karyawan di cabang ini. Apakah Anda yakin ingin menghapus cabang?')" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white px-2.5 py-1 rounded transition text-xxs font-bold">Hapus</a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="branchModal" class="fixed inset-0 bg-black/70 hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-gray-800 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <h3 class="text-md font-bold text-blue-400">📝 Perbarui Informasi Cabang Ritel</h3>
+        <form action="/branches/edit" method="POST" class="space-y-4 text-xs">
+            <input type="hidden" name="id" id="editBranchId">
+            <div>
+                <label class="block text-gray-400 mb-1">Nama Cabang / Toko</label>
+                <input type="text" name="name" id="editBranchName" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div>
+                <label class="block text-gray-400 mb-1">Alamat Geografis / Domisili Ruko</label>
+                <input type="text" name="location" id="editBranchLocation" required class="w-full bg-gray-900 border border-gray-700 rounded-xl p-2.5 text-white focus:outline-none">
+            </div>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="closeBranchModal()" class="bg-gray-700 text-white font-bold px-4 py-2 rounded-xl">Batal</button>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openBranchModal(id, name, location) {
+        document.getElementById('editBranchId').value = id;
+        document.getElementById('editBranchName').value = name;
+        document.getElementById('editBranchLocation').value = location;
+        document.getElementById('branchModal').classList.remove('hidden');
+    }
+    function closeBranchModal() {
+        document.getElementById('branchModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('layouts/footer') %>

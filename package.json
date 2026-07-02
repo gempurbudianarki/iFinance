@@ -1,0 +1,19 @@
+{
+  "name": "iphone-finance",
+  "version": "1.0.0",
+  "description": "Sistem Keuangan Multi-Cabang Toko iPhone",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "body-parser": "^1.20.2",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "exceljs": "^4.4.0",
+    "express": "^4.19.2",
+    "express-session": "^1.19.0",
+    "mysql2": "^3.9.7"
+  }
+}
