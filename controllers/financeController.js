@@ -2,6 +2,7 @@ const Finance = require('../models/financeModel');
 const Branch = require('../models/branchModel');
 const ExcelJS = require('exceljs');
 const db = require('../config/db');
+const AuditLog = require('../models/auditModel');
 
 // =========================================================================
 // 1. RENDER DASHBOARD UTAMA DENGAN FILTER GRAFIK (HARIAN, BULANAN, TAHUNAN)
@@ -37,30 +38,30 @@ exports.getDashboardPage = async (req, res) => {
             incomeSql = `
                 SELECT DATE_FORMAT(transaction_date, '%Y') AS periode, SUM(total_selling_price) AS total 
                 FROM incomes ${branchId ? 'WHERE branch_id = ?' : ''} 
-                GROUP BY DATE_FORMAT(transaction_date, '%Y') ORDER BY transaction_date ASC LIMIT 5`;
+                GROUP BY DATE_FORMAT(transaction_date, '%Y') ORDER BY MIN(transaction_date) ASC LIMIT 5`;
             expenseSql = `
                 SELECT DATE_FORMAT(expense_date, '%Y') AS periode, SUM(amount) AS total 
                 FROM expenses ${branchId ? 'WHERE branch_id = ?' : ''} 
-                GROUP BY DATE_FORMAT(expense_date, '%Y') ORDER BY expense_date ASC LIMIT 5`;
+                GROUP BY DATE_FORMAT(expense_date, '%Y') ORDER BY MIN(expense_date) ASC LIMIT 5`;
         } else if (timeFilter === 'monthly') {
             incomeSql = `
                 SELECT DATE_FORMAT(transaction_date, '%b %Y') AS periode, SUM(total_selling_price) AS total 
                 FROM incomes ${branchId ? 'WHERE branch_id = ?' : ''} 
-                GROUP BY DATE_FORMAT(transaction_date, '%Y-%m') ORDER BY transaction_date ASC LIMIT 6`;
+                GROUP BY DATE_FORMAT(transaction_date, '%b %Y'), YEAR(transaction_date), MONTH(transaction_date) ORDER BY MIN(transaction_date) ASC LIMIT 6`;
             expenseSql = `
                 SELECT DATE_FORMAT(expense_date, '%b %Y') AS periode, SUM(amount) AS total 
                 FROM expenses ${branchId ? 'WHERE branch_id = ?' : ''} 
-                GROUP BY DATE_FORMAT(expense_date, '%Y-%m') ORDER BY expense_date ASC LIMIT 6`;
+                GROUP BY DATE_FORMAT(expense_date, '%b %Y'), YEAR(expense_date), MONTH(expense_date) ORDER BY MIN(expense_date) ASC LIMIT 6`;
         } else {
             // Default Skala Harian (daily) - Memantau data real-time fluktuatif dalam 7 rekaman terakhir
             incomeSql = `
                 SELECT DATE_FORMAT(transaction_date, '%d %b') AS periode, SUM(total_selling_price) AS total 
                 FROM incomes ${branchId ? 'WHERE branch_id = ?' : ''} 
-                GROUP BY DATE_FORMAT(transaction_date, '%Y-%m-%d') ORDER BY transaction_date ASC LIMIT 7`;
+                GROUP BY DATE_FORMAT(transaction_date, '%d %b'), DATE(transaction_date) ORDER BY MIN(transaction_date) ASC LIMIT 7`;
             expenseSql = `
                 SELECT DATE_FORMAT(expense_date, '%d %b') AS periode, SUM(amount) AS total 
                 FROM expenses ${branchId ? 'WHERE branch_id = ?' : ''} 
-                GROUP BY DATE_FORMAT(expense_date, '%Y-%m-%d') ORDER BY expense_date ASC LIMIT 7`;
+                GROUP BY DATE_FORMAT(expense_date, '%d %b'), DATE(expense_date) ORDER BY MIN(expense_date) ASC LIMIT 7`;
         }
 
         // Eksekusi Query ke database MySQL
@@ -130,7 +131,13 @@ exports.getDashboardPage = async (req, res) => {
 exports.getFinancePage = async (req, res) => {
     try {
         const branchId = req.session.branchId || null;
-        const branches = await Branch.getAll() || [];
+        let branches = [];
+        if (req.session.userRole === 'owner') {
+            branches = await Branch.getAll() || [];
+        } else {
+            const allBranches = await Branch.getAll() || [];
+            branches = allBranches.filter(b => b.id === req.session.branchId);
+        }
         const products = await Finance.getProductsByBranch(branchId) || [];
         const expenseLogs = await Finance.getExpenseLogs(branchId) || [];
         
@@ -148,7 +155,10 @@ exports.getFinancePage = async (req, res) => {
 // =========================================================================
 exports.createProduct = async (req, res) => {
     try {
-        const { branch_id, model_name, variant, cost_price, selling_price, stock } = req.body;
+        let { branch_id, model_name, variant, cost_price, selling_price, stock } = req.body;
+        if (req.session.userRole !== 'owner') {
+            branch_id = req.session.branchId;
+        }
         await Finance.addProduct(branch_id, model_name, variant, cost_price, selling_price, stock);
         res.redirect('/finance');
     } catch (error) { 
@@ -158,19 +168,95 @@ exports.createProduct = async (req, res) => {
 
 exports.addIncome = async (req, res) => {
     try {
-        const { branch_id, product_id, quantity, employee_id } = req.body;
-        await Finance.addIncome(branch_id, product_id, quantity, employee_id);
-        
-        // Alihkan ke rute utama dashboard setelah berhasil input transaksi
-        res.redirect('/'); 
+        let { branch_id, employee_id, cart_data } = req.body;
+        if (req.session.userRole !== 'owner') {
+            branch_id = req.session.branchId;
+        }
+
+        let items = [];
+        if (cart_data) {
+            items = JSON.parse(cart_data);
+        } else {
+            // Fallback for old single product forms (e.g. dashboard quick sale form)
+            items = [{
+                product_id: req.body.product_id,
+                quantity: req.body.quantity || 1,
+                imei: req.body.imei || ''
+            }];
+        }
+
+        if (items.length === 0) {
+            return res.status(400).send('Keranjang belanja kosong.');
+        }
+
+        const invoiceNumber = `INV-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
+
+        // Verify all items first before writing to database (transactional safety)
+        for (const item of items) {
+            const { product_id } = item;
+            const [prodRows] = await db.query('SELECT branch_id FROM products WHERE id = ?', [product_id]);
+            if (prodRows.length === 0 || prodRows[0].branch_id !== parseInt(branch_id)) {
+                return res.status(403).send(`Akses ditolak: Produk ID ${product_id} tidak terdaftar di cabang tersebut.`);
+            }
+        }
+
+        // Process checkout items
+        for (const item of items) {
+            const { product_id, quantity, imei } = item;
+            
+            const [prodRows] = await db.query('SELECT cost_price, selling_price, model_name, variant FROM products WHERE id = ?', [product_id]);
+            const product = prodRows[0];
+            const totalSellingPrice = product.selling_price * quantity;
+            const totalCostPrice = product.cost_price * quantity;
+            const profit = totalSellingPrice - totalCostPrice;
+
+            // Insert single income record linked by invoiceNumber
+            const [incomeResult] = await db.query(
+                `INSERT INTO incomes (branch_id, product_id, invoice_number, quantity, total_selling_price, total_cost_price, profit, employee_id) 
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                [branch_id, product_id, invoiceNumber, quantity, totalSellingPrice, totalCostPrice, profit, employee_id || null]
+            );
+
+            const incomeId = incomeResult.insertId;
+
+            // Decrement stock
+            await db.query('UPDATE products SET stock = stock - ? WHERE id = ?', [quantity, product_id]);
+
+            // Update IMEI items
+            if (imei && imei.trim().length > 0) {
+                const imeiList = imei.split(',').map(i => i.trim()).filter(i => i.length > 0);
+                for (const singleImei of imeiList) {
+                    await db.query(
+                        'UPDATE product_items SET status = \'Sold\', income_id = ? WHERE imei = ? AND product_id = ?',
+                        [incomeId, singleImei, product_id]
+                    );
+                }
+            }
+
+            // Write audit log
+            AuditLog.log(
+                req.session.userId,
+                req.session.userName,
+                req.session.userRole,
+                'Sales Transaction',
+                `Penjualan ${quantity} unit ${product.model_name} (${product.variant}) dengan No Invoice ${invoiceNumber}`,
+                req.ip
+            );
+        }
+
+        res.redirect(req.session.userRole === 'employee' ? '/finance/cashier' : '/'); 
     } catch (error) { 
+        console.error('[addIncome Error]', error.message);
         res.status(500).send("Gagal input nota penjualan kasir: " + error.message); 
     }
 };
 
 exports.addExpense = async (req, res) => {
     try {
-        const { branch_id, category, amount, description } = req.body;
+        let { branch_id, category, amount, description } = req.body;
+        if (req.session.userRole !== 'owner') {
+            branch_id = req.session.branchId;
+        }
         await Finance.addExpense(branch_id, category, amount, description);
         res.redirect('/finance');
     } catch (error) { 
@@ -184,6 +270,15 @@ exports.addExpense = async (req, res) => {
 exports.editProduct = async (req, res) => {
     try {
         const { id, model_name, variant, cost_price, selling_price, stock } = req.body;
+        
+        // Security check: Verify that product belongs to the manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [prodRows] = await db.query('SELECT branch_id FROM products WHERE id = ?', [id]);
+            if (prodRows.length === 0 || prodRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit produk cabang lain.');
+            }
+        }
+
         await Finance.updateProduct(id, model_name, variant, cost_price, selling_price, stock);
         res.redirect('/finance');
     } catch (error) { 
@@ -193,7 +288,17 @@ exports.editProduct = async (req, res) => {
 
 exports.removeProduct = async (req, res) => {
     try {
-        await Finance.deleteProduct(req.params.id);
+        const { id } = req.params;
+        
+        // Security check: Verify that product belongs to the manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [prodRows] = await db.query('SELECT branch_id FROM products WHERE id = ?', [id]);
+            if (prodRows.length === 0 || prodRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk menghapus produk cabang lain.');
+            }
+        }
+
+        await Finance.deleteProduct(id);
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal menghapus produk gudang: " + error.message); 
@@ -203,6 +308,15 @@ exports.removeProduct = async (req, res) => {
 exports.editExpense = async (req, res) => {
     try {
         const { id, category, amount, description } = req.body;
+        
+        // Security check: Verify that expense belongs to the manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [expRows] = await db.query('SELECT branch_id FROM expenses WHERE id = ?', [id]);
+            if (expRows.length === 0 || expRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengubah pengeluaran cabang lain.');
+            }
+        }
+
         await Finance.updateExpense(id, category, amount, description);
         res.redirect('/finance');
     } catch (error) { 
@@ -212,7 +326,17 @@ exports.editExpense = async (req, res) => {
 
 exports.removeExpense = async (req, res) => {
     try {
-        await Finance.deleteExpense(req.params.id);
+        const { id } = req.params;
+        
+        // Security check: Verify that expense belongs to the manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [expRows] = await db.query('SELECT branch_id FROM expenses WHERE id = ?', [id]);
+            if (expRows.length === 0 || expRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk menghapus pengeluaran cabang lain.');
+            }
+        }
+
+        await Finance.deleteExpense(id);
         res.redirect('/finance');
     } catch (error) { 
         res.status(500).send("Gagal menghapus data pengeluaran: " + error.message); 
@@ -225,7 +349,13 @@ exports.removeExpense = async (req, res) => {
 exports.getEmployeePage = async (req, res) => {
     try {
         const branchId = req.session.branchId || null;
-        const branches = await Branch.getAll() || [];
+        let branches = [];
+        if (req.session.userRole === 'owner') {
+            branches = await Branch.getAll() || [];
+        } else {
+            const allBranches = await Branch.getAll() || [];
+            branches = allBranches.filter(b => b.id === req.session.branchId);
+        }
         const employees = await Finance.getEmployeesByBranch(branchId) || [];
         const currentMonth = new Date().toLocaleString('id-ID', { month: 'long', year: 'numeric' });
         
@@ -240,7 +370,10 @@ exports.getEmployeePage = async (req, res) => {
 
 exports.addEmployee = async (req, res) => {
     try {
-        const { branch_id, name, position, salary } = req.body;
+        let { branch_id, name, position, salary } = req.body;
+        if (req.session.userRole !== 'owner') {
+            branch_id = req.session.branchId;
+        }
         await db.query('INSERT INTO employees (branch_id, name, position, salary, salary_status) VALUES (?, ?, ?, ?, \'Belum Dibayar\')', [branch_id, name, position, salary]);
         res.redirect('/finance/employees');
     } catch (error) { 
@@ -250,7 +383,17 @@ exports.addEmployee = async (req, res) => {
 
 exports.editEmployee = async (req, res) => {
     try {
-        const { id, branch_id, name, position, salary } = req.body;
+        let { id, branch_id, name, position, salary } = req.body;
+        
+        // Security check: Verify that employee belongs to the manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [empRows] = await db.query('SELECT branch_id FROM employees WHERE id = ?', [id]);
+            if (empRows.length === 0 || empRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit karyawan cabang lain.');
+            }
+            branch_id = req.session.branchId; // Force branch_id to own branch
+        }
+
         await Finance.updateEmployee(id, branch_id, name, position, salary);
         res.redirect('/finance/employees');
     } catch (error) { 
@@ -260,7 +403,17 @@ exports.editEmployee = async (req, res) => {
 
 exports.removeEmployee = async (req, res) => {
     try {
-        await Finance.deleteEmployee(req.params.id);
+        const { id } = req.params;
+        
+        // Security check: Verify employee belongs to manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [empRows] = await db.query('SELECT branch_id FROM employees WHERE id = ?', [id]);
+            if (empRows.length === 0 || empRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk menghapus karyawan cabang lain.');
+            }
+        }
+
+        await Finance.deleteEmployee(id);
         res.redirect('/finance/employees');
     } catch (error) { 
         res.status(500).send("Gagal menghapus staf karyawan: " + error.message); 
@@ -270,6 +423,15 @@ exports.removeEmployee = async (req, res) => {
 exports.processSalary = async (req, res) => {
     try {
         const { employee_id, period_month } = req.body;
+        
+        // Security check: Verify employee belongs to manager's branch
+        if (req.session.userRole !== 'owner') {
+            const [empRows] = await db.query('SELECT branch_id FROM employees WHERE id = ?', [employee_id]);
+            if (empRows.length === 0 || empRows[0].branch_id !== req.session.branchId) {
+                return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk memproses gaji karyawan cabang lain.');
+            }
+        }
+
         await Finance.payEmployeeSalary(employee_id, period_month);
         res.redirect('/finance/employees');
     } catch (error) { 
@@ -301,9 +463,19 @@ exports.getCashierPage = async (req, res) => {
         const products = await Finance.getProductsByBranch(branchId) || [];
         const employees = await Finance.getEmployeesByBranch(branchId) || [];
         
+        // Fetch available IMEI items
+        const [productItems] = await db.query(
+            `SELECT pi.* 
+             FROM product_items pi
+             JOIN products p ON pi.product_id = p.id
+             WHERE pi.status = 'Available' ${branchId ? 'AND p.branch_id = ?' : ''}`,
+            branchId ? [branchId] : []
+        );
+        
         res.render('cashier', {
             products,
             employees,
+            productItems: productItems || [],
             user: {
                 name: req.session.userName,
                 role: req.session.userRole,

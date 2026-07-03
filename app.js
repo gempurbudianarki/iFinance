@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express    = require('express');
 const bodyParser = require('body-parser');
 const session    = require('express-session');
@@ -17,7 +18,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ── 4. Session ───────────────────────────────────────────────
 app.use(session({
-    secret: 'iFinancePro_s3cr3t_k3y_2026_v2!',
+    secret: process.env.SESSION_SECRET || 'iFinancePro_s3cr3t_k3y_2026_v2!',
     resave: false,
     saveUninitialized: false,
     cookie: {
@@ -50,6 +51,7 @@ const authRoutes       = require('./routes/authRoutes');
 const userRoutes       = require('./routes/userRoutes');
 const supplierRoutes   = require('./routes/supplierRoutes');
 const transferRoutes   = require('./routes/transferRoutes');
+const auditRoutes      = require('./routes/auditRoutes');
 const authController   = require('./controllers/authController');
 
 // ── 6. Route Map ─────────────────────────────────────────────
@@ -60,6 +62,7 @@ app.get('/welcome', authController.getWelcome);
 // Auth routes (/auth/login, /auth/logout, /auth/users, dll.)
 app.use('/auth', authRoutes);
 app.use('/auth', userRoutes);
+app.use('/auth', auditRoutes);
 
 // App routes (semua dilindungi isAuthenticated di dalamnya)
 app.use('/',          dashboardRoutes);

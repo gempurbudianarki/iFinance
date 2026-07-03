@@ -4,7 +4,7 @@
 <div class="mb-8 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div>
         <h2 class="text-3xl font-black text-slate-800 tracking-tight font-outfit">Kasir POS & Pengecekan Stok</h2>
-        <p class="text-slate-505 text-xs mt-1">Gunakan panel ini untuk memproses penjualan pelanggan dan memeriksa stok iPhone yang tersedia.</p>
+        <p class="text-slate-500 text-xs mt-1">Gunakan panel ini untuk memproses penjualan pelanggan dan memeriksa stok iPhone yang tersedia.</p>
     </div>
     <div class="clay-card bg-emerald-100 border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-2xl flex items-center gap-2">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -14,56 +14,99 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
     
-    <!-- Input Sale Form -->
-    <div class="clay-card p-6 h-fit">
-        <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            Input Nota Penjualan
-        </h3>
+    <!-- Input Sale & Cart POS -->
+    <div class="clay-card p-6 h-fit flex flex-col gap-6">
         
-        <form action="/finance/income" method="POST" class="space-y-4 text-xs">
-            <input type="hidden" name="branch_id" value="<%= user.branchId %>">
+        <!-- Add Item Selector -->
+        <div>
+            <h3 class="text-xs font-bold mb-4 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Pilih Item Belanja
+            </h3>
             
-            <div>
-                <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Unit iPhone</label>
-                <select name="product_id" required class="w-full p-3 clay-input cursor-pointer text-xs">
-                    <% if (products.length === 0) { %>
-                        <option value="" disabled>Stok gudang kosong</option>
-                    <% } else { %>
+            <div class="space-y-4 text-xs">
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Unit iPhone</label>
+                    <select id="posProductSelect" onchange="updateImeiOptions()" class="w-full p-3 clay-input cursor-pointer text-xs font-bold text-slate-800">
+                        <option value="" disabled selected>Pilih model iPhone...</option>
                         <% products.forEach(prod => { %>
-                            <option value="<%= prod.id %>">
-                                <%= prod.model_name %> - <%= prod.variant %> (Sisa: <%= prod.stock %> unit)
+                            <option value="<%= prod.id %>" data-name="<%= prod.model_name %>" data-variant="<%= prod.variant %>" data-price="<%= prod.selling_price %>" data-stock="<%= prod.stock %>">
+                                <%= prod.model_name %> - <%= prod.variant %> (Rp <%= prod.selling_price.toLocaleString('id-ID') %>)
                             </option>
                         <% }) %>
-                    <% } %>
-                </select>
-            </div>
+                    </select>
+                </div>
 
-            <div>
-                <label class="block text-slate-505 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Sales / Penjual</label>
-                <select name="employee_id" required class="w-full p-3 clay-input cursor-pointer text-xs">
-                    <% if (employees.length === 0) { %>
-                        <option value="" disabled>Belum ada karyawan terdaftar</option>
-                    <% } else { %>
-                        <% employees.forEach(emp => { %>
-                            <!-- Auto-select employee if name matches logged in user -->
-                            <option value="<%= emp.id %>" <%= emp.name.toLowerCase() === user.name.toLowerCase() ? 'selected' : '' %>>
-                                <%= emp.name %> (<%= emp.position %>)
-                            </option>
-                        <% }) %>
-                    <% } %>
-                </select>
-            </div>
+                <!-- IMEI Picker Container (Hidden if product has no IMEIs) -->
+                <div id="imeiGroup" class="hidden">
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Pilih Nomor IMEI / Serial Unit</label>
+                    <select id="posImeiSelect" class="w-full p-3 clay-input cursor-pointer text-xs">
+                        <!-- Populated dynamically by JS -->
+                    </select>
+                    <p class="text-[9px] text-slate-400 mt-1 pl-1">Pilih IMEI spesifik pada unit fisik yang diserahkan ke pelanggan.</p>
+                </div>
 
-            <div>
-                <label class="block text-slate-505 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Jumlah Terjual (Qty)</label>
-                <input type="number" name="quantity" min="1" value="1" required class="w-full p-3.5 clay-input font-bold text-xs">
-            </div>
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Jumlah (Qty)</label>
+                    <input type="number" id="posQtyInput" min="1" value="1" class="w-full p-3.5 clay-input font-bold text-xs">
+                </div>
 
-            <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Kirim Transaksi</button>
-        </form>
+                <button type="button" onclick="addToCart()" class="w-full py-3 clay-btn clay-blue text-xs uppercase tracking-wider flex justify-center items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    Masukkan Keranjang
+                </button>
+            </div>
+        </div>
+
+        <hr class="border-slate-100">
+
+        <!-- Cart List & Checkout -->
+        <div>
+            <h3 class="text-xs font-bold mb-4 text-emerald-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                Ringkasan Transaksi (POS Cart)
+            </h3>
+            
+            <form action="/finance/income" method="POST" onsubmit="prepareSubmit(event)" class="space-y-4 text-xs">
+                <input type="hidden" name="branch_id" value="<%= user.branchId %>">
+                <input type="hidden" name="cart_data" id="cartData">
+
+                <!-- Sales Picker -->
+                <div>
+                    <label class="block text-slate-500 font-bold mb-1.5 pl-1.5 uppercase tracking-wider text-[10px]">Sales / Penjual</label>
+                    <select name="employee_id" required class="w-full p-3 clay-input cursor-pointer text-xs">
+                        <% if (employees.length === 0) { %>
+                            <option value="" disabled>Belum ada karyawan terdaftar</option>
+                        <% } else { %>
+                            <% employees.forEach(emp => { %>
+                                <option value="<%= emp.id %>" <%= emp.name.toLowerCase() === user.name.toLowerCase() ? 'selected' : '' %>>
+                                    <%= emp.name %> (<%= emp.position %>)
+                                </option>
+                            <% }) %>
+                        <% } %>
+                    </select>
+                </div>
+
+                <!-- Shopping Items Wrapper -->
+                <div class="bg-slate-50/50 border border-slate-100 p-4 rounded-2xl max-h-48 overflow-y-auto space-y-3" id="cartItemsList">
+                    <p class="text-slate-400 italic text-center text-[10px] py-4">Keranjang belanja kosong</p>
+                </div>
+
+                <!-- Total Summary -->
+                <div class="flex justify-between items-center px-2 font-bold text-xs">
+                    <span class="text-slate-500">Total Tagihan:</span>
+                    <span class="text-emerald-600 font-black text-sm" id="cartTotalPrice">Rp 0</span>
+                </div>
+
+                <button type="submit" id="checkoutBtn" disabled class="w-full py-3.5 clay-btn clay-blue opacity-50 cursor-not-allowed text-xs uppercase tracking-wider mt-4">
+                    Kirim Transaksi & Cetak Nota
+                </button>
+            </form>
+        </div>
     </div>
 
     <!-- Inventory Stock Table -->
@@ -107,5 +150,144 @@
         </div>
     </div>
 </div>
+
+<script>
+    // Inject available IMEIs from EJS
+    const dbImeis = <%- JSON.stringify(productItems) %>;
+    
+    // POS Cart State
+    const cart = [];
+
+    // Filter and update IMEI options dropdown based on selected product
+    function updateImeiOptions() {
+        const productSelect = document.getElementById('posProductSelect');
+        const imeiGroup = document.getElementById('imeiGroup');
+        const imeiSelect = document.getElementById('posImeiSelect');
+        
+        const productId = parseInt(productSelect.value);
+        if (isNaN(productId)) {
+            imeiGroup.classList.add('hidden');
+            return;
+        }
+
+        // Filter IMEIs belonging to selected product
+        const filteredImeis = dbImeis.filter(item => item.product_id === productId);
+        
+        if (filteredImeis.length > 0) {
+            imeiSelect.innerHTML = '<option value="">-- Tanpa IMEI / Pilih IMEI Unit --</option>';
+            filteredImeis.forEach(item => {
+                imeiSelect.innerHTML += `<option value="${item.imei}">${item.imei}</option>`;
+            });
+            imeiGroup.classList.remove('hidden');
+        } else {
+            imeiSelect.innerHTML = '';
+            imeiGroup.classList.add('hidden');
+        }
+    }
+
+    // Add item to shopping cart
+    function addToCart() {
+        const productSelect = document.getElementById('posProductSelect');
+        const qtyInput = document.getElementById('posQtyInput');
+        const imeiSelect = document.getElementById('posImeiSelect');
+
+        const productId = parseInt(productSelect.value);
+        const qty = parseInt(qtyInput.value);
+        const imei = imeiSelect.value || '';
+
+        if (isNaN(productId) || qty <= 0) {
+            alert('Silakan pilih produk dan jumlah kuantitas yang valid.');
+            return;
+        }
+
+        const option = productSelect.options[productSelect.selectedIndex];
+        const productName = option.getAttribute('data-name');
+        const productVariant = option.getAttribute('data-variant');
+        const productPrice = parseFloat(option.getAttribute('data-price'));
+        const productStock = parseInt(option.getAttribute('data-stock'));
+
+        if (qty > productStock) {
+            alert(`Stok produk tidak mencukupi. Sisa stok: ${productStock} unit.`);
+            return;
+        }
+
+        // Add to local state cart
+        cart.push({
+            product_id: productId,
+            name: productName,
+            variant: productVariant,
+            price: productPrice,
+            quantity: qty,
+            imei: imei
+        });
+
+        // Reset input fields
+        productSelect.selectedIndex = 0;
+        qtyInput.value = 1;
+        imeiSelect.innerHTML = '';
+        document.getElementById('imeiGroup').classList.add('hidden');
+
+        renderCart();
+    }
+
+    // Remove item from POS cart
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        renderCart();
+    }
+
+    // Render POS cart elements
+    function renderCart() {
+        const cartList = document.getElementById('cartItemsList');
+        const checkoutBtn = document.getElementById('checkoutBtn');
+        const totalPriceEl = document.getElementById('cartTotalPrice');
+
+        if (cart.length === 0) {
+            cartList.innerHTML = '<p class="text-slate-400 italic text-center text-[10px] py-4">Keranjang belanja kosong</p>';
+            checkoutBtn.disabled = true;
+            checkoutBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            totalPriceEl.innerText = 'Rp 0';
+            return;
+        }
+
+        let total = 0;
+        cartList.innerHTML = '';
+        
+        cart.forEach((item, index) => {
+            const itemTotal = item.price * item.quantity;
+            total += itemTotal;
+
+            cartList.innerHTML += `
+                <div class="flex justify-between items-start bg-white p-3 rounded-xl border border-slate-100 shadow-sm relative group">
+                    <div class="space-y-0.5">
+                        <p class="font-bold text-slate-800 font-outfit text-[11px]">${item.name} (${item.variant})</p>
+                        <p class="text-slate-400 text-[10px] font-medium">${item.quantity} Unit x Rp ${item.price.toLocaleString('id-ID')}</p>
+                        ${item.imei ? `<p class="text-[9px] text-blue-600 font-mono font-bold bg-blue-50/50 border border-blue-100 rounded px-1.5 py-0.5 w-fit mt-1">IMEI: ${item.imei}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800 text-[11px]">Rp ${itemTotal.toLocaleString('id-ID')}</span>
+                        <button type="button" onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700 font-bold ml-1.5 p-1 hover:bg-rose-50 rounded-lg cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+
+        totalPriceEl.innerText = `Rp ${total.toLocaleString('id-ID')}`;
+        checkoutBtn.disabled = false;
+        checkoutBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+
+    // Inject cart state to hidden form input before submit
+    function prepareSubmit(event) {
+        if (cart.length === 0) {
+            event.preventDefault();
+            alert('Keranjang belanja kosong.');
+            return;
+        }
+        document.getElementById('cartData').value = JSON.stringify(cart);
+    }
+</script>
 
 <%- include('layouts/footer') %>

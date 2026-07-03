@@ -17,6 +17,8 @@ async function seedDemo() {
         await db.query('TRUNCATE TABLE users');
         await db.query('TRUNCATE TABLE branches');
         await db.query('TRUNCATE TABLE suppliers');
+        await db.query('TRUNCATE TABLE product_items');
+        await db.query('TRUNCATE TABLE audit_logs');
         await db.query('SET FOREIGN_KEY_CHECKS = 1');
         console.log('All existing tables truncated.');
 
@@ -84,6 +86,29 @@ async function seedDemo() {
         const p5Id = p5.insertId;
         const p6Id = p6.insertId;
         console.log('iPhone products registered.');
+
+        // 6.5. Insert Product Items (IMEIs)
+        // Banda Aceh iPhone 15 Pro Max (p1Id)
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15PM-001', 'Available', null)", [p1Id]);
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15PM-002', 'Available', null)", [p1Id]);
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15PM-003', 'Available', null)", [p1Id]);
+        
+        // Banda Aceh iPhone 15 Pro (p2Id)
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15P-001', 'Available', null)", [p2Id]);
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15P-002', 'Available', null)", [p2Id]);
+        
+        // Banda Aceh iPhone 14 (p3Id)
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-14-001', 'Available', null)", [p3Id]);
+        
+        // Medan iPhone 15 Pro Max (p4Id)
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15PM-M01', 'Available', null)", [p4Id]);
+        
+        // Medan iPhone 15 Pro (p5Id)
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-15P-M01', 'Available', null)", [p5Id]);
+        
+        // Medan iPhone 13 (p6Id)
+        await db.query("INSERT INTO product_items (product_id, imei, status, income_id) VALUES (?, 'IMEI-13-M01', 'Available', null)", [p6Id]);
+        console.log('Sample product IMEI serial items registered.');
 
         // 7. Insert Suppliers
         const [sup1] = await db.query("INSERT INTO suppliers (name, contact, address) VALUES ('PT Apple Indonesia Distributor', '021-5050888', 'Gedung Wisma Mulia Lt. 32, Jakarta Selatan')");

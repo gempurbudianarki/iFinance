@@ -1,8 +1,13 @@
 const Branch = require('../models/branchModel');
+const AuditLog = require('../models/auditModel');
 
 // 1. Menampilkan daftar cabang aktif
 exports.getBranches = async (req, res) => {
     try {
+        // Owner and Manager can view branches list
+        if (req.session.userRole === 'employee') {
+            return res.status(403).send('Akses ditolak: Karyawan tidak memiliki wewenang untuk melihat jaringan cabang.');
+        }
         const branches = await Branch.getAll() || [];
         res.render('branches', { branches });
     } catch (error) {
@@ -13,8 +18,21 @@ exports.getBranches = async (req, res) => {
 // 2. Membuat data cabang baru
 exports.createBranch = async (req, res) => {
     try {
+        if (req.session.userRole !== 'owner') {
+            return res.status(403).send('Akses ditolak: Hanya Owner yang dapat meresmikan cabang baru.');
+        }
         const { name, location } = req.body;
-        await Branch.create(name, location);
+        const branchId = await Branch.create(name, location);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Branch Created',
+            `Meresmikan cabang baru: ${name} (ID: ${branchId}) di ${location}`,
+            req.ip
+        );
+
         res.redirect('/branches');
     } catch (error) {
         res.status(500).send(error.message);
@@ -24,8 +42,21 @@ exports.createBranch = async (req, res) => {
 // 3. Memproses pengubahan identitas ruko cabang
 exports.editBranch = async (req, res) => {
     try {
+        if (req.session.userRole !== 'owner') {
+            return res.status(403).send('Akses ditolak: Hanya Owner yang dapat memperbarui informasi cabang.');
+        }
         const { id, name, location } = req.body;
         await Branch.updateBranch(id, name, location);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Branch Updated',
+            `Memperbarui informasi cabang ID ${id}: Nama=${name}, Lokasi=${location}`,
+            req.ip
+        );
+
         res.redirect('/branches');
     } catch (error) {
         res.status(500).send("Gagal memperbarui informasi cabang: " + error.message);
@@ -35,8 +66,21 @@ exports.editBranch = async (req, res) => {
 // 4. Memproses penutupan atau penghapusan ruko cabang
 exports.removeBranch = async (req, res) => {
     try {
+        if (req.session.userRole !== 'owner') {
+            return res.status(403).send('Akses ditolak: Hanya Owner yang dapat menghapus cabang toko.');
+        }
         const { id } = req.params;
         await Branch.deleteBranch(id);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Branch Deleted',
+            `Menutup dan menghapus cabang ID ${id}`,
+            req.ip
+        );
+
         res.redirect('/branches');
     } catch (error) {
         res.status(500).send("Gagal menghapus cabang toko: " + error.message);

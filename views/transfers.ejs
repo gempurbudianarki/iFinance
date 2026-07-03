@@ -55,7 +55,9 @@
                     <label class="block text-slate-500 font-bold mb-1 pl-1 uppercase tracking-wider text-[10px]">Kirim Ke Cabang Tujuan</label>
                     <select name="to_branch_id" required class="w-full p-3 clay-input cursor-pointer">
                         <% branches.forEach(branch => { %>
-                            <option value="<%= branch.id %>"><%= branch.name %></option>
+                            <% if (user.role === 'owner' || branch.id !== user.branchId) { %>
+                                <option value="<%= branch.id %>"><%= branch.name %></option>
+                            <% } %>
                         <% }) %>
                     </select>
                 </div>

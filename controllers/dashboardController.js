@@ -24,7 +24,7 @@ exports.getDashboard = async (req, res) => {
         const branches = await Branch.getAll() || [];
         const products = await Finance.getProductsByBranch(branchId) || [];
         const employees = await Finance.getEmployeesByBranch(branchId) || [];
-        const chartData = await Finance.getMonthlyChartData() || [];
+        const chartData = await Finance.getMonthlyChartData(branchId) || [];
 
         // PASTIKAN BARIS INI MENGGUNAKAN res.render BUKAN res.send
         res.render('dashboard', { 

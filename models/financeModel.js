@@ -33,17 +33,24 @@ const Finance = {
         }
     },
 
-    getMonthlyChartData: async () => {
+    getMonthlyChartData: async (branchId = null) => {
+        let branchFilter = '';
+        const params = [];
+        if (branchId) {
+            branchFilter = ' WHERE branch_id = ?';
+            params.push(branchId);
+        }
         const query = `
             SELECT 
                 DATE_FORMAT(transaction_date, '%M %Y') as month,
                 SUM(total_selling_price) as income,
                 SUM(profit) as profit
             FROM incomes
-            GROUP BY YEAR(transaction_date), MONTH(transaction_date)
-            ORDER BY YEAR(transaction_date) ASC, MONTH(transaction_date) ASC
+            ${branchFilter}
+            GROUP BY DATE_FORMAT(transaction_date, '%M %Y'), YEAR(transaction_date), MONTH(transaction_date)
+            ORDER BY MIN(transaction_date) ASC
         `;
-        const [rows] = await db.query(query);
+        const [rows] = await db.query(query, params);
         return rows;
     },
 

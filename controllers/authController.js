@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const bcrypt = require('bcryptjs');
+const AuditLog = require('../models/auditModel');
 
 // GET /welcome — Halaman selamat datang (hanya untuk tamu/belum login)
 exports.getWelcome = (req, res) => {
@@ -49,6 +50,9 @@ exports.postLogin = async (req, res) => {
             req.session.branchId = user.branch_id;
             req.session.showWelcome = true;
 
+            // Audit Log
+            AuditLog.log(user.id, user.name, user.role, 'User Login', `Berhasil masuk ke sistem. Peran: ${user.role}`, req.ip);
+
             res.redirect('/');
         });
 
@@ -66,6 +70,12 @@ exports.postLogin = async (req, res) => {
 
 // GET /auth/logout — Logout & hapus session
 exports.logout = (req, res) => {
+    const userId = req.session.userId;
+    const userName = req.session.userName;
+    const userRole = req.session.userRole;
+    
+    AuditLog.log(userId, userName, userRole, 'User Logout', 'Keluar dari sistem.', req.ip);
+
     req.session.destroy(() => {
         res.clearCookie('connect.sid');
         res.redirect('/welcome');

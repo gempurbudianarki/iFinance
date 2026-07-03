@@ -42,6 +42,27 @@
     </div>
 </div>
 
+<!-- Critical Low Stock Warning Widget -->
+<% 
+  const lowStockProducts = products.filter(p => p.stock <= 2);
+  if (lowStockProducts.length > 0) { 
+%>
+    <div class="clay-card bg-rose-500/10 border-rose-500/20 text-rose-700 p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 relative z-10 animate-pulse">
+        <div class="flex items-center gap-3">
+            <span class="p-2 bg-rose-100 text-rose-600 rounded-xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </span>
+            <div>
+                <h4 class="text-xs font-black uppercase tracking-wider font-outfit">Peringatan Stok Kritis!</h4>
+                <p class="text-[10px] text-slate-500 font-medium">Terdapat <%= lowStockProducts.length %> produk iPhone dengan stok hampir habis (&le; 2 unit). Segera restok melalui menu Supplier.</p>
+            </div>
+        </div>
+        <a href="/finance/suppliers" class="clay-btn clay-rose text-[10px] px-3.5 py-1.5 text-center font-bold font-outfit uppercase shrink-0">Buka Restok</a>
+    </div>
+<% } %>
+
 <!-- Metric Grid -->
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8 relative z-10">
     <!-- Capital Metric -->
@@ -104,60 +125,44 @@
 <!-- Forms & Graphs Layout -->
 <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 mb-8 items-start relative z-10">
     
-    <!-- Cashier Input Form (White Clay) -->
-    <div class="clay-card p-6">
-        <div class="mb-6">
-            <h3 class="text-xs font-bold text-emerald-600 uppercase tracking-wider flex items-center gap-2 font-outfit">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                Kasir Penjualan
+    <!-- Left Column: Sales Leaderboard -->
+    <div class="lg:col-span-1 flex flex-col gap-6 w-full">
+        <!-- Sales Leaderboard Widget -->
+        <div class="clay-card p-5">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2 font-outfit mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4.5 w-4.5 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                </svg>
+                Leaderboard Sales
             </h3>
-            <p class="text-slate-400 text-[10px] mt-1 font-medium">Catat transaksi keluar untuk unit iPhone yang terjual di cabang ini.</p>
-        </div>
-        
-        <!-- Dropdowns Safe-Check -->
-        <% if (products.length === 0) { %>
-            <div class="bg-amber-500/10 border border-amber-500/20 text-amber-600 p-4 rounded-2xl text-center text-xs">
-                <p class="font-bold mb-1">Stok Gudang Kosong</p>
-                <p class="text-[10px] text-slate-500">Silakan daftarkan produk inventaris baru terlebih dahulu pada menu Gudang.</p>
-                <a href="/finance" class="inline-block mt-3 bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg transition duration-200">Ke Gudang</a>
+            
+            <div class="space-y-3">
+                <% 
+                   const sortedSales = [...employees].sort((a, b) => b.commission_earnings - a.commission_earnings).slice(0, 3);
+                   if (sortedSales.length === 0) { 
+                %>
+                    <p class="text-slate-400 italic text-center text-[10px] py-2">Belum ada karyawan terdaftar.</p>
+                <% } else { %>
+                    <% sortedSales.forEach((emp, index) => { %>
+                        <div class="flex items-center justify-between p-2.5 bg-slate-50/50 border border-slate-100 rounded-xl">
+                            <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black font-outfit <%= index === 0 ? 'bg-amber-100 text-amber-700' : (index === 1 ? 'bg-slate-200 text-slate-700' : 'bg-orange-100 text-orange-700') %>">
+                                    <%= index + 1 %>
+                                </span>
+                                <div>
+                                    <p class="font-bold text-slate-800 text-[10px] font-outfit leading-tight"><%= emp.name %></p>
+                                    <p class="text-slate-400 text-[9px] font-medium"><%= emp.position %></p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-black text-[10px] text-emerald-600 font-outfit">Rp <%= emp.commission_earnings.toLocaleString('id-ID') %></p>
+                                <p class="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Komisi</p>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } %>
             </div>
-        <% } else { %>
-            <form action="/finance/income" method="POST" class="space-y-4 text-xs">
-                <input type="hidden" name="branch_id" id="dynamicBranchId">
-                
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1">Pilih Unit iPhone</label>
-                    <select name="product_id" id="productPicker" required onchange="syncBranch()" class="w-full p-3 clay-input cursor-pointer text-xs">
-                        <% products.forEach(prod => { %>
-                            <option value="<%= prod.id %>" data-branch="<%= prod.branch_id %>">
-                                <%= prod.model_name %> - <%= prod.variant %> (Stok: <%= prod.stock %>)
-                            </option>
-                        <% }) %>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1">Pilih Sales / Penjual</label>
-                    <select name="employee_id" required class="w-full p-3 clay-input cursor-pointer text-xs">
-                        <% if (employees.length === 0) { %>
-                            <option value="" disabled selected>Belum ada karyawan terdaftar</option>
-                        <% } else { %>
-                            <option value="" disabled selected>Pilih Karyawan Ritel</option>
-                            <% employees.forEach(emp => { %>
-                                <option value="<%= emp.id %>"><%= emp.name %> (<%= emp.position %>)</option>
-                            <% }) %>
-                        <% } %>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-slate-500 font-bold mb-1 pl-1">Jumlah Terjual (Qty)</label>
-                    <input type="number" name="quantity" min="1" value="1" required class="w-full p-3 clay-input font-bold text-xs">
-                </div>
-
-                <button type="submit" class="w-full py-3.5 clay-btn clay-emerald text-xs uppercase tracking-wider mt-4">Kirim Transaksi</button>
-            </form>
-        <% } %>
+        </div>
     </div>
 
     <!-- Chart Analytics Container (White Clay) -->
@@ -183,58 +188,7 @@
     </div>
 </div>
 
-<!-- Welcome Notification Modal (Claymorphism Overlay) -->
-<% if (typeof showWelcome !== 'undefined' && showWelcome) { %>
-    <div id="welcomeModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <!-- White Clay welcome container -->
-        <div class="max-w-md w-full p-8 clay-card text-center relative overflow-hidden transition-all duration-300">
-            <div class="relative z-10 space-y-6">
-                <!-- Icon -->
-                <div class="inline-flex bg-gradient-to-tr from-sky-500 to-indigo-500 p-4 rounded-full text-white shadow-md border-2 border-white mx-auto">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9 animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
 
-                <div class="space-y-1.5">
-                    <h3 class="text-2xl font-black text-slate-800 tracking-wide font-outfit">Selamat Datang!</h3>
-                    <p class="text-xs font-bold text-sky-600 tracking-wider uppercase"><%= user.name %></p>
-                </div>
-
-                <p class="text-xs text-slate-500 leading-relaxed">
-                    Anda telah masuk ke sistem manajemen keuangan <span class="font-bold text-slate-700">iFinance Pro</span> dengan otorisasi 
-                    <span class="inline-block px-2 py-0.5 rounded-lg text-[9px] font-bold bg-sky-100 text-sky-600 border border-sky-200 uppercase tracking-wider font-outfit"><%= user.role %></span>.
-                </p>
-
-                <div class="bg-slate-50 border-2 border-white p-4 rounded-2xl text-left text-[11px] text-slate-500 space-y-2">
-                    <% if (user.role === 'owner') { %>
-                        <div class="flex items-start gap-2">
-                            <span class="text-sky-500 mt-0.5">&bull;</span>
-                            <span>Akses global ke seluruh data finansial cabang toko.</span>
-                        </div>
-                        <div class="flex items-start gap-2">
-                            <span class="text-sky-500 mt-0.5">&bull;</span>
-                            <span>Kelola pendaftaran outlet ruko dan status gaji karyawan.</span>
-                        </div>
-                    <% } else { %>
-                        <div class="flex items-start gap-2">
-                            <span class="text-sky-500 mt-0.5">&bull;</span>
-                            <span>Akses transaksi kasir dan pengelolaan gudang cabang Anda.</span>
-                        </div>
-                        <div class="flex items-start gap-2">
-                            <span class="text-sky-500 mt-0.5">&bull;</span>
-                            <span>Segera catat penjualan secara disiplin dan teliti.</span>
-                        </div>
-                    <% } %>
-                </div>
-
-                <button onclick="closeWelcome()" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider">
-                    Mulai Bekerja
-                </button>
-            </div>
-        </div>
-    </div>
-<% } %>
 
 <script>
     let tradingChart = null;

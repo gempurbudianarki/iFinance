@@ -43,7 +43,7 @@ const Supplier = {
         return rows;
     },
 
-    createPurchaseOrder: async (branchId, productId, supplierId, quantity, costPrice) => {
+    createPurchaseOrder: async (branchId, productId, supplierId, quantity, costPrice, imeis = '') => {
         // 1. Insert purchase order
         await db.query(
             'INSERT INTO purchase_orders (branch_id, product_id, supplier_id, quantity, cost_price) VALUES (?, ?, ?, ?, ?)',
@@ -65,6 +65,18 @@ const Supplier = {
             'INSERT INTO capitals (branch_id, amount, description) VALUES (?, ?, ?)',
             [branchId, totalValue, `Restok barang dari supplier otomatis: ${details} (${quantity} unit)`]
         );
+
+        // 4. Record IMEIs in product_items
+        if (imeis && imeis.trim().length > 0) {
+            const imeiList = imeis.split(',').map(i => i.trim()).filter(i => i.length > 0);
+            if (imeiList.length > 0) {
+                const values = imeiList.map(imei => [productId, imei, 'Available', null]);
+                await db.query(
+                    'INSERT INTO product_items (product_id, imei, status, income_id) VALUES ?',
+                    [values]
+                );
+            }
+        }
     }
 };
 

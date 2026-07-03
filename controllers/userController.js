@@ -1,6 +1,7 @@
 const User = require('../models/userModel');
 const Branch = require('../models/branchModel');
 const bcrypt = require('bcryptjs');
+const AuditLog = require('../models/auditModel');
 
 exports.getUsers = async (req, res) => {
     try {
@@ -38,6 +39,16 @@ exports.createUser = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, salt);
         
         await User.create(name, email, hashedPassword, role, branch_id);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Account Created',
+            `Membuat akun baru: ${name} (${email}) dengan peran ${role}`,
+            req.ip
+        );
+
         res.redirect('/auth/users');
     } catch (error) {
         res.status(500).send("Gagal mendaftarkan akun baru: " + error.message);
@@ -52,6 +63,16 @@ exports.editUser = async (req, res) => {
 
         const { id, name, email, role, branch_id } = req.body;
         await User.update(id, name, email, role, branch_id);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Account Updated',
+            `Memperbarui akun ID ${id}: Nama=${name}, Email=${email}, Peran=${role}`,
+            req.ip
+        );
+
         res.redirect('/auth/users');
     } catch (error) {
         res.status(500).send("Gagal memperbarui informasi akun: " + error.message);
@@ -69,6 +90,16 @@ exports.changePassword = async (req, res) => {
         const hashedPassword = await bcrypt.hash(new_password, salt);
         
         await User.updatePassword(id, hashedPassword);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Password Reset',
+            `Mengatur ulang password keamanan untuk user ID ${id}`,
+            req.ip
+        );
+
         res.redirect('/auth/users');
     } catch (error) {
         res.status(500).send("Gagal memperbarui password keamanan: " + error.message);
@@ -88,6 +119,16 @@ exports.removeUser = async (req, res) => {
         }
 
         await User.delete(id);
+
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Account Deleted',
+            `Menghapus akun pengguna ID ${id}`,
+            req.ip
+        );
+
         res.redirect('/auth/users');
     } catch (error) {
         res.status(500).send("Gagal menghapus akun pengguna: " + error.message);
