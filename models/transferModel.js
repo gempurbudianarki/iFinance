@@ -27,33 +27,48 @@ const Transfer = {
         if (sourceProd.length === 0) throw new Error('Produk sumber tidak ditemukan');
         if (sourceProd[0].stock < quantity) throw new Error('Stok cabang asal tidak mencukupi untuk transfer ini');
 
-        const { model_name, variant, cost_price, selling_price } = sourceProd[0];
-
         // 2. Reduce stock at source product
         await db.query('UPDATE products SET stock = stock - ? WHERE id = ?', [quantity, productId]);
+
+        // 3. Record stock transfer log as In Transit
+        await db.query(
+            'INSERT INTO stock_transfers (product_id, from_branch_id, to_branch_id, quantity, status) VALUES (?, ?, ?, ?, ?)',
+            [productId, fromBranchId, toBranchId, quantity, 'In Transit']
+        );
+    },
+
+    approve: async (transferId) => {
+        // 1. Fetch transfer details
+        const [transferRows] = await db.query('SELECT * FROM stock_transfers WHERE id = ?', [transferId]);
+        if (transferRows.length === 0) throw new Error('Transaksi transfer tidak ditemukan.');
+        
+        const transfer = transferRows[0];
+        if (transfer.status !== 'In Transit') throw new Error('Transaksi transfer ini sudah selesai diproses.');
+
+        // 2. Fetch original product details to insert/update at target branch
+        const [sourceProdRows] = await db.query('SELECT model_name, variant, cost_price, selling_price FROM products WHERE id = ?', [transfer.product_id]);
+        if (sourceProdRows.length === 0) throw new Error('Produk referensi tidak ditemukan.');
+        const { model_name, variant, cost_price, selling_price } = sourceProdRows[0];
 
         // 3. Find if product exists at target branch
         const [targetProd] = await db.query(
             'SELECT id FROM products WHERE branch_id = ? AND model_name = ? AND variant = ?',
-            [toBranchId, model_name, variant]
+            [transfer.to_branch_id, model_name, variant]
         );
 
         if (targetProd.length > 0) {
             // Increase stock
-            await db.query('UPDATE products SET stock = stock + ? WHERE id = ?', [quantity, targetProd[0].id]);
+            await db.query('UPDATE products SET stock = stock + ? WHERE id = ?', [transfer.quantity, targetProd[0].id]);
         } else {
             // Create product at target branch
             await db.query(
                 'INSERT INTO products (branch_id, model_name, variant, cost_price, selling_price, stock) VALUES (?, ?, ?, ?, ?, ?)',
-                [toBranchId, model_name, variant, cost_price, selling_price, quantity]
+                [transfer.to_branch_id, model_name, variant, cost_price, selling_price, transfer.quantity]
             );
         }
 
-        // 4. Record stock transfer log as Completed
-        await db.query(
-            'INSERT INTO stock_transfers (product_id, from_branch_id, to_branch_id, quantity, status) VALUES (?, ?, ?, ?, ?)',
-            [productId, fromBranchId, toBranchId, quantity, 'Completed']
-        );
+        // 4. Update transfer status
+        await db.query('UPDATE stock_transfers SET status = \'Completed\' WHERE id = ?', [transferId]);
     }
 };
 

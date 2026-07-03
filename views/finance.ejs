@@ -27,11 +27,16 @@
             <form action="/finance/product/add" method="POST" class="space-y-4 text-xs">
                 <div>
                     <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Pilih Cabang Penempatan</label>
-                    <select name="branch_id" required class="w-full p-3 clay-input cursor-pointer">
-                        <% branches.forEach(branch => { %>
-                            <option value="<%= branch.id %>"><%= branch.name %></option>
-                        <% }) %>
-                    </select>
+                    <% if (user.role === 'owner') { %>
+                        <select name="branch_id" required class="w-full p-3 clay-input cursor-pointer">
+                            <% branches.forEach(branch => { %>
+                                <option value="<%= branch.id %>"><%= branch.name %></option>
+                            <% }) %>
+                        </select>
+                    <% } else { %>
+                        <input type="text" readonly value="<%= branches[0] ? branches[0].name : '' %>" class="w-full p-3.5 clay-input text-xs bg-slate-100/80 text-slate-500 font-semibold cursor-not-allowed">
+                        <input type="hidden" name="branch_id" value="<%= user.branchId %>">
+                    <% } %>
                 </div>
                 <div>
                     <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Model iPhone</label>
@@ -77,11 +82,16 @@
             <form action="/finance/expense" method="POST" class="space-y-4 text-xs">
                 <div>
                     <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Cabang Penanggung Jawab</label>
-                    <select name="branch_id" required class="w-full p-3 clay-input cursor-pointer">
-                        <% branches.forEach(branch => { %>
-                            <option value="<%= branch.id %>"><%= branch.name %></option>
-                        <% }) %>
-                    </select>
+                    <% if (user.role === 'owner') { %>
+                        <select name="branch_id" required class="w-full p-3 clay-input cursor-pointer">
+                            <% branches.forEach(branch => { %>
+                                <option value="<%= branch.id %>"><%= branch.name %></option>
+                            <% }) %>
+                        </select>
+                    <% } else { %>
+                        <input type="text" readonly value="<%= branches[0] ? branches[0].name : '' %>" class="w-full p-3.5 clay-input text-xs bg-slate-100/80 text-slate-500 font-semibold cursor-not-allowed">
+                        <input type="hidden" name="branch_id" value="<%= user.branchId %>">
+                    <% } %>
                 </div>
                 <div>
                     <label class="block text-slate-500 font-bold mb-1 pl-1.5 uppercase tracking-wider text-[10px]">Kategori Pengeluaran</label>

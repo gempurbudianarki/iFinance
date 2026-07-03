@@ -66,3 +66,44 @@ exports.executeTransfer = async (req, res) => {
         res.status(500).send("Gagal memproses transfer stok: " + error.message);
     }
 };
+
+exports.approveTransfer = async (req, res) => {
+    try {
+        const { id } = req.body;
+        const userRole = req.session.userRole;
+        const userBranchId = req.session.branchId;
+
+        // 1. Ambil detail transfer
+        const [rows] = await db.query('SELECT * FROM stock_transfers WHERE id = ?', [id]);
+        if (rows.length === 0) return res.status(404).send('Transfer tidak ditemukan.');
+        
+        const transfer = rows[0];
+        if (transfer.status !== 'In Transit') {
+            return res.status(400).send('Transfer sudah selesai diproses sebelumnya.');
+        }
+
+        // Keamanan: Hanya manager cabang tujuan atau owner yang boleh menyetujui
+        if (userRole !== 'owner' && parseInt(transfer.to_branch_id) !== parseInt(userBranchId)) {
+            return res.status(403).send('Akses ditolak: Hanya cabang tujuan yang dapat menyetujui penerimaan barang ini.');
+        }
+
+        // 2. Jalankan persetujuan transfer di model
+        await Transfer.approve(id);
+
+        // 3. Log Aktivitas Audit
+        const [prodRows] = await db.query('SELECT model_name, variant FROM products WHERE id = ?', [transfer.product_id]);
+        const prod = prodRows[0];
+        AuditLog.log(
+            req.session.userId,
+            req.session.userName,
+            req.session.userRole,
+            'Transfer Approved',
+            `Menyetujui penerimaan transfer ${transfer.quantity} unit ${prod.model_name} (${prod.variant}) di Cabang ID ${transfer.to_branch_id}`,
+            req.ip
+        );
+
+        res.redirect('/finance/transfers');
+    } catch (error) {
+        res.status(500).send("Gagal menyetujui transfer stok: " + error.message);
+    }
+};

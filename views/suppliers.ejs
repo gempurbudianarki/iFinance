@@ -63,7 +63,7 @@
                 <p class="text-xs text-slate-500 mt-1 max-w-xs">Pastikan sudah ada minimal <strong>1 Supplier</strong> dan <strong>1 Produk iPhone</strong> di menu Gudang sebelum membuat PO.</p>
             </div>
         <% } else { %>
-            <form action="/finance/suppliers/restock" method="POST">
+            <form action="/finance/suppliers/restock" method="POST" onsubmit="return validateRestockForm(this)">
                 <!-- Grid 2 kolom di atas -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
 
@@ -78,9 +78,7 @@
                             </select>
                         <% } else { %>
                             <input type="hidden" name="branch_id" value="<%= user.branchId %>">
-                            <div class="w-full p-3 clay-input text-xs font-medium text-slate-500 bg-slate-50">
-                                Cabang saya (otomatis)
-                            </div>
+                            <input type="text" readonly value="<%= branches[0] ? branches[0].name : 'Cabang Saya' %>" class="w-full p-3 clay-input text-xs font-medium text-slate-500 bg-slate-50 border-slate-100 cursor-not-allowed">
                         <% } %>
                     </div>
 
@@ -104,6 +102,13 @@
                                 </option>
                             <% }) %>
                         </select>
+                    </div>
+
+                    <!-- Input Nomor IMEI -->
+                    <div class="md:col-span-2">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 pl-1">Nomor Seri IMEI (Pisahkan dengan koma jika lebih dari 1)</label>
+                        <textarea id="restockImeis" name="imeis" placeholder="Contoh: IMEI-15PM-001, IMEI-15PM-002, ..." rows="2" required
+                            class="w-full p-3 clay-input text-xs font-medium text-slate-700 resize-none"></textarea>
                     </div>
                 </div>
 
@@ -243,6 +248,20 @@
 </div>
 
 <script>
+    function validateRestockForm(form) {
+        const qty = parseInt(form.quantity.value) || 0;
+        const imeisVal = form.imeis.value.trim();
+        
+        // Pemisahan koma dan filter kosong
+        const imeiList = imeisVal.split(',').map(i => i.trim()).filter(i => i.length > 0);
+        
+        if (imeiList.length !== qty) {
+            alert(`Gagal memproses PO: Jumlah IMEI yang diinput (${imeiList.length}) harus tepat sama dengan Jumlah Qty (${qty}).\nHarap periksa kembali.`);
+            return false;
+        }
+        return true;
+    }
+
     function openEditModal(id, name, contact, address) {
         document.getElementById('editSupplierId').value = id;
         document.getElementById('editSupplierName').value = name;

@@ -174,7 +174,7 @@
         const filteredImeis = dbImeis.filter(item => item.product_id === productId);
         
         if (filteredImeis.length > 0) {
-            imeiSelect.innerHTML = '<option value="">-- Tanpa IMEI / Pilih IMEI Unit --</option>';
+            imeiSelect.innerHTML = '<option value="" disabled selected>-- Pilih IMEI Unit (Wajib) --</option>';
             filteredImeis.forEach(item => {
                 imeiSelect.innerHTML += `<option value="${item.imei}">${item.imei}</option>`;
             });
@@ -208,6 +208,26 @@
 
         if (qty > productStock) {
             alert(`Stok produk tidak mencukupi. Sisa stok: ${productStock} unit.`);
+            return;
+        }
+
+        // Filter IMEIs belonging to selected product to check if it's serialized
+        const filteredImeis = dbImeis.filter(item => item.product_id === productId);
+        if (filteredImeis.length > 0) {
+            if (!imei) {
+                alert('Peringatan: Untuk produk iPhone, nomor seri IMEI wajib dipilih untuk keperluan garansi ritel.');
+                return;
+            }
+            if (qty !== 1) {
+                alert('Peringatan: Untuk produk ber-IMEI, kuantitas harus 1 per entri keranjang agar pemetaan IMEI akurat. Silakan masukkan satu per satu.');
+                return;
+            }
+        }
+
+        // Cek duplikasi IMEI di keranjang belanja saat ini
+        const isDuplicate = cart.some(item => item.imei === imei && imei !== '');
+        if (isDuplicate) {
+            alert('Gagal: Nomor IMEI ini sudah dimasukkan ke dalam keranjang belanja.');
             return;
         }
 

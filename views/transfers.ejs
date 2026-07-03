@@ -47,7 +47,11 @@
                         </select>
                     </div>
                 <% } else { %>
-                    <input type="hidden" name="from_branch_id" value="<%= user.branchId %>">
+                    <div>
+                        <label class="block text-slate-500 font-bold mb-1 pl-1 uppercase tracking-wider text-[10px]">Dari Cabang Asal</label>
+                        <input type="text" readonly value="<%= branches.find(b => b.id === user.branchId) ? branches.find(b => b.id === user.branchId).name : 'Cabang Saya' %>" class="w-full p-3 clay-input text-xs font-medium text-slate-500 bg-slate-50 border-slate-100 cursor-not-allowed">
+                        <input type="hidden" name="from_branch_id" value="<%= user.branchId %>">
+                    </div>
                 <% } %>
 
                 <!-- To Branch -->
@@ -101,9 +105,24 @@
                                 <td class="py-3.5 text-slate-500 font-medium"><%= t.to_branch_name %></td>
                                 <td class="py-3.5 text-center font-black text-sky-600"><%= t.quantity %> Unit</td>
                                 <td class="py-3.5 text-center">
-                                    <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase tracking-wider font-outfit">
-                                        <%= t.status %>
-                                    </span>
+                                    <% if (t.status === 'In Transit') { %>
+                                        <% if (user.role === 'owner' || parseInt(t.to_branch_id) === parseInt(user.branchId)) { %>
+                                            <form action="/finance/transfers/approve" method="POST" class="inline">
+                                                <input type="hidden" name="id" value="<%= t.id %>">
+                                                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-lg border border-amber-600 transition text-[9px] cursor-pointer font-outfit uppercase">
+                                                    Terima Barang
+                                                </button>
+                                            </form>
+                                        <% } else { %>
+                                            <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 uppercase tracking-wider font-outfit animate-pulse">
+                                                In Transit
+                                            </span>
+                                        <% } %>
+                                    <% } else { %>
+                                        <span class="inline-block px-2.5 py-0.5 rounded-lg text-[9px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 uppercase tracking-wider font-outfit">
+                                            <%= t.status %>
+                                        </span>
+                                    <% } %>
                                 </td>
                             </tr>
                         <% }) %>

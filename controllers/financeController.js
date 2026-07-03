@@ -159,6 +159,12 @@ exports.createProduct = async (req, res) => {
         if (req.session.userRole !== 'owner') {
             branch_id = req.session.branchId;
         }
+
+        // Validasi Margin Laba Negatif
+        if (parseFloat(selling_price) < parseFloat(cost_price)) {
+            return res.status(400).send('Gagal: Harga jual toko tidak boleh lebih rendah dari harga modal beli.');
+        }
+
         await Finance.addProduct(branch_id, model_name, variant, cost_price, selling_price, stock);
         res.redirect('/finance');
     } catch (error) { 
@@ -239,7 +245,7 @@ exports.addIncome = async (req, res) => {
                 req.session.userName,
                 req.session.userRole,
                 'Sales Transaction',
-                `Penjualan ${quantity} unit ${product.model_name} (${product.variant}) dengan No Invoice ${invoiceNumber}`,
+                `Penjualan ${quantity} unit ${product.model_name} (${product.variant}) [IMEI: ${imei || 'Tidak Ada'}] dengan No Invoice ${invoiceNumber}`,
                 req.ip
             );
         }
@@ -277,6 +283,11 @@ exports.editProduct = async (req, res) => {
             if (prodRows.length === 0 || prodRows[0].branch_id !== req.session.branchId) {
                 return res.status(403).send('Akses ditolak: Anda tidak memiliki wewenang untuk mengedit produk cabang lain.');
             }
+        }
+
+        // Validasi Margin Laba Negatif
+        if (parseFloat(selling_price) < parseFloat(cost_price)) {
+            return res.status(400).send('Gagal: Harga jual toko tidak boleh lebih rendah dari harga modal beli.');
         }
 
         await Finance.updateProduct(id, model_name, variant, cost_price, selling_price, stock);

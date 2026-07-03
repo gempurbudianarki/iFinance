@@ -79,9 +79,20 @@ exports.processRestock = async (req, res) => {
         }
 
         // Security check: Verify product exists and belongs to the selected branch
-        const [prodRows] = await db.query('SELECT branch_id, model_name, variant FROM products WHERE id = ?', [product_id]);
+        const [prodRows] = await db.query('SELECT branch_id, model_name, variant, selling_price FROM products WHERE id = ?', [product_id]);
         if (prodRows.length === 0 || prodRows[0].branch_id !== parseInt(branch_id)) {
             return res.status(403).send('Akses ditolak: Produk tidak terdaftar di cabang tersebut.');
+        }
+
+        // 1. Validasi Margin Keuntungan Negatif
+        if (parseFloat(cost_price) > parseFloat(prodRows[0].selling_price)) {
+            return res.status(400).send(`Gagal memproses PO: Harga modal restok (Rp ${parseFloat(cost_price).toLocaleString('id-ID')}) tidak boleh melebihi harga jual saat ini (Rp ${parseFloat(prodRows[0].selling_price).toLocaleString('id-ID')}).`);
+        }
+
+        // 2. Validasi Jumlah IMEI sesuai Qty
+        const imeiList = (imeis || '').split(',').map(i => i.trim()).filter(i => i.length > 0);
+        if (imeiList.length !== parseInt(quantity)) {
+            return res.status(400).send(`Gagal memproses PO: Jumlah IMEI yang diinput (${imeiList.length}) harus sama dengan Qty restok (${quantity}).`);
         }
 
         await Supplier.createPurchaseOrder(branch_id, product_id, supplier_id, quantity, cost_price, imeis);
@@ -92,7 +103,7 @@ exports.processRestock = async (req, res) => {
             req.session.userName,
             req.session.userRole,
             'Restock Processed',
-            `Menerima pasokan ${quantity} unit ${prodRows[0].model_name} (${prodRows[0].variant}) dari Supplier ID ${supplier_id}`,
+            `Menerima pasokan ${quantity} unit ${prodRows[0].model_name} (${prodRows[0].variant}) [IMEI: ${imeis}] dari Supplier ID ${supplier_id}`,
             req.ip
         );
 

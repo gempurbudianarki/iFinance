@@ -10,6 +10,7 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 relative z-10">
     
     <!-- Registration Form -->
+    <% if (user.role === 'owner') { %>
     <div class="clay-card p-6 h-fit">
         <h3 class="text-xs font-bold mb-5 text-blue-600 flex items-center gap-2 font-outfit uppercase tracking-wider">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
@@ -28,9 +29,10 @@
             <button type="submit" class="w-full py-3.5 clay-btn clay-blue text-xs uppercase tracking-wider mt-4">Daftarkan Cabang</button>
         </form>
     </div>
+    <% } %>
 
     <!-- Active Branches Table -->
-    <div class="lg:col-span-2 clay-card p-6">
+    <div class="<%= user.role === 'owner' ? 'lg:col-span-2' : 'lg:col-span-3' %> clay-card p-6">
         <h3 class="text-xs font-bold mb-4 text-emerald-600 uppercase tracking-wider font-outfit">Jaringan Ritel Aktif</h3>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs border-collapse">
@@ -39,13 +41,15 @@
                         <th class="pb-3 pl-2">ID</th>
                         <th class="pb-3">Nama Jaringan Cabang</th>
                         <th class="pb-3">Lokasi Alamat Ruko</th>
-                        <th class="pb-3 text-center">Aksi</th>
+                        <% if (user.role === 'owner') { %>
+                            <th class="pb-3 text-center">Aksi</th>
+                        <% } %>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-slate-700">
                     <% if (branches.length === 0) { %>
                         <tr>
-                            <td colspan="4" class="py-6 text-center text-slate-500 italic">Belum ada jaringan cabang toko yang didaftarkan ke sistem ini.</td>
+                            <td colspan="<%= user.role === 'owner' ? 4 : 3 %>" class="py-6 text-center text-slate-500 italic">Belum ada jaringan cabang toko yang didaftarkan ke sistem ini.</td>
                         </tr>
                     <% } else { %>
                         <% branches.forEach(br => { %>
@@ -53,12 +57,14 @@
                                 <td class="py-3.5 pl-2 font-bold text-slate-400 font-outfit">#<%= br.id %></td>
                                 <td class="py-3.5 font-bold text-slate-800 font-outfit"><%= br.name %></td>
                                 <td class="py-3.5 text-slate-500 font-medium"><%= br.location %></td>
+                                <% if (user.role === 'owner') { %>
                                 <td class="py-3.5 text-center">
                                     <div class="inline-flex gap-1.5">
                                         <button onclick="openBranchModal('<%= br.id %>', '<%= br.name %>', '<%= br.location %>')" class="bg-blue-500/10 text-blue-600 hover:bg-blue-500 hover:text-white px-2.5 py-1 rounded-lg border border-blue-500/20 transition text-[10px] font-bold cursor-pointer">Ubah</button>
                                         <a href="/branches/delete/<%= br.id %>" onclick="return confirm('Peringatan Krusial! Menghapus cabang akan berdampak pada relasi data stok produk dan karyawan di cabang ini. Apakah Anda yakin ingin menghapus cabang?')" class="bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white px-2.5 py-1 rounded-lg border border-red-500/20 transition text-[10px] font-bold cursor-pointer">Hapus</a>
                                     </div>
                                 </td>
+                                <% } %>
                             </tr>
                         <% }) %>
                     <% } %>
